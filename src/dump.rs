@@ -156,6 +156,24 @@ pub fn verifier(chemin: &Path, console: Console) -> Verification {
                 }
             }
         }
+        Console::Switch if ext == "nsp" && e.len() >= 4 => {
+            if &e[..4] == b"PFS0" {
+                details.push("Paquet NSP reconnu.".into());
+                Statut::Bon
+            } else {
+                details.push("Ce fichier n'a pas l'en-tête d'un NSP.".into());
+                Statut::Abime
+            }
+        }
+        Console::Switch if ext == "xci" && e.len() >= 0x104 => {
+            if &e[0x100..0x104] == b"HEAD" {
+                details.push("Cartouche XCI reconnue.".into());
+                Statut::Bon
+            } else {
+                details.push("Ce fichier n'a pas l'en-tête d'une cartouche XCI.".into());
+                Statut::Abime
+            }
+        }
         Console::WiiU if ext == "wud" => {
             if taille == WIIU_COMPLET {
                 details.push("Disque Wii U complet.".into());
@@ -202,6 +220,12 @@ pub fn guide(console: Console) -> Vec<Etape> {
             e("Lancer dumpling", "Ouvre dumpling depuis le menu Aroma."),
             e("Choisir le jeu", "Choisis « Dump a game », le disque ou le jeu installé, puis la carte SD."),
             e("Ramener le dossier", "Copie le dossier du jeu (avec code, content, meta) dans ton dossier wiiu : Cemu le lit tel quel."),
+        ],
+        Console::Switch => vec![
+            e("Ce qu'il faut", "Une Switch avec un firmware personnalisé (Atmosphère), sa carte SD et le homebrew nxdumptool."),
+            e("Copier le jeu", "Dans nxdumptool, choisis la cartouche (« Dump gamecard content ») ou le jeu installé, au format NSP ou XCI."),
+            e("Copier les clés et le firmware", "Avec Lockpick_RCM, récupère prod.keys ; avec TegraExplorer, le firmware. Ils viennent de TA console."),
+            e("Ramener les fichiers", "Glisse le .nsp ou le .xci dans SQUAD//RETRO, puis donne tes clés dans Réglages > Émulateurs."),
         ],
         Console::Nds => vec![
             e("Ce qu'il faut", "Une DSi ou une 3DS avec un homebrew, et la cartouche."),
@@ -270,6 +294,22 @@ mod tests {
         let p = d.path().join("j.gb");
         fs::write(&p, &g).unwrap();
         assert_eq!(verifier(&p, Console::Gb).statut, Statut::Bon);
+    }
+
+    #[test]
+    fn switch_nsp_et_xci() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("j.nsp");
+        fs::write(&p, b"PFS0\x02\x00\x00\x00").unwrap();
+        assert_eq!(verifier(&p, Console::Switch).statut, Statut::Bon);
+        let mut x = vec![0u8; 0x200];
+        x[0x100..0x104].copy_from_slice(b"HEAD");
+        let p = d.path().join("j.xci");
+        fs::write(&p, &x).unwrap();
+        assert_eq!(verifier(&p, Console::Switch).statut, Statut::Bon);
+        x[0x100] = 0;
+        fs::write(&p, &x).unwrap();
+        assert_eq!(verifier(&p, Console::Switch).statut, Statut::Abime);
     }
 
     #[test]

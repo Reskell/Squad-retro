@@ -218,6 +218,7 @@ fn console_emudeck(nom: &str) -> Option<Console> {
         "gc" | "gamecube" => Console::Gamecube,
         "wii" => Console::Wii,
         "wiiu" => Console::WiiU,
+        "switch" => Console::Switch,
         "gb" | "gbc" => Console::Gb,
         "gba" => Console::Gba,
         "nds" => Console::Nds,

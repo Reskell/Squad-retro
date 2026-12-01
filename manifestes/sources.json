@@ -97,6 +97,11 @@
     "moonlight": {
       "version": "6.2.0",
       "url": "https://github.com/moonlight-stream/moonlight-qt/releases/download/v6.2.0/MoonlightPortable-x64-6.2.0.zip"
+    },
+    "nextendo": {
+      "version": "1.10.7",
+      "url": "https://git.nextendo.network/NextendoNetwork/Ryujinx-Nextendo/releases/download/v1.10.7/Nextendo-1.10.7-win-x64.zip",
+      "miroir": true
     }
   }
 }

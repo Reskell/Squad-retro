@@ -59,6 +59,82 @@ pub fn cles_cemu(ou: &Emplacements) -> PathBuf {
     ou.cemu.parent().unwrap_or(Path::new(".")).join("keys.txt")
 }
 
+// ------------------------------------------------------------ Nextendo ----
+//
+// Nextendo est Ryujinx (Switch) avec le réseau en ligne Nextendo intégré.
+// Un dossier « portable » à côté de l'exécutable garde tout chez nous :
+// clés, firmware, sauvegardes, réglages et compte Nextendo.
+
+pub fn dossier_nextendo(ou: &Emplacements) -> PathBuf {
+    ou.emulateurs().join("nextendo")
+}
+
+/// L'exécutable (le nom dépend des versions : Nextendo ou Ryujinx).
+pub fn exe_nextendo(ou: &Emplacements) -> PathBuf {
+    let d = dossier_nextendo(ou);
+    let nom = |n: &str| {
+        if cfg!(windows) {
+            format!("{n}.exe")
+        } else {
+            n.to_string()
+        }
+    };
+    ["Nextendo", "Ryujinx"]
+        .iter()
+        .map(|n| d.join(nom(n)))
+        .find(|p| p.is_file())
+        .unwrap_or_else(|| d.join(nom("Nextendo")))
+}
+
+pub fn portable_nextendo(ou: &Emplacements) -> PathBuf {
+    dossier_nextendo(ou).join("portable")
+}
+
+/// Les clés de sa propre Switch (prod.keys), indispensables.
+pub fn cles_switch(ou: &Emplacements) -> PathBuf {
+    portable_nextendo(ou).join("system").join("prod.keys")
+}
+
+/// Le firmware est-il installé (dans le menu Outils de Nextendo) ?
+pub fn firmware_switch(ou: &Emplacements) -> bool {
+    fs::read_dir(portable_nextendo(ou).join("bis/system/Contents/registered"))
+        .map(|mut d| d.next().is_some())
+        .unwrap_or(false)
+}
+
+/// Le dossier portable existe avant le premier lancement : sans lui,
+/// Nextendo rangerait tout dans le profil Windows.
+pub fn preparer_nextendo(ou: &Emplacements) -> io::Result<()> {
+    fs::create_dir_all(portable_nextendo(ou).join("system"))
+}
+
+pub fn arguments_nextendo(rom: &Path) -> Vec<String> {
+    vec!["--fullscreen".into(), rom.to_string_lossy().into_owned()]
+}
+
+/// Copie les clés de la personne au bon endroit (prod.keys, et title.keys
+/// s'il est à côté).
+pub fn installer_cles_switch(ou: &Emplacements, prod: &Path) -> Result<(), String> {
+    let texte = fs::read_to_string(prod).map_err(|_| "Ce fichier est illisible.".to_string())?;
+    if !texte
+        .lines()
+        .any(|l| l.trim_start().starts_with("header_key") || l.contains("master_key_"))
+    {
+        return Err(
+            "Ce n'est pas un fichier prod.keys (il doit contenir header_key, master_key_00…)."
+                .into(),
+        );
+    }
+    let dest = cles_switch(ou);
+    fs::create_dir_all(dest.parent().unwrap_or(Path::new("."))).map_err(|e| e.to_string())?;
+    fs::copy(prod, &dest).map_err(|e| e.to_string())?;
+    let titres = prod.with_file_name("title.keys");
+    if titres.is_file() {
+        let _ = fs::copy(titres, dest.with_file_name("title.keys"));
+    }
+    Ok(())
+}
+
 // ------------------------------------------------------------- melonDS ----
 
 /// L'index SDL d'un bouton de manette XInput (comme melonDS les enregistre),
@@ -141,6 +217,34 @@ pub fn arguments_melonds(rom: &Path) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn nextendo_cles_et_lancement() {
+        let d = tempfile::tempdir().unwrap();
+        let ou = Emplacements::geres(d.path());
+        preparer_nextendo(&ou).unwrap();
+        assert!(portable_nextendo(&ou).is_dir());
+        assert!(exe_nextendo(&ou).ends_with(if cfg!(windows) {
+            "Nextendo.exe"
+        } else {
+            "Nextendo"
+        }));
+        let mauvais = d.path().join("x.keys");
+        fs::write(&mauvais, "bonjour").unwrap();
+        assert!(installer_cles_switch(&ou, &mauvais).is_err());
+        let prod = d.path().join("prod.keys");
+        fs::write(&prod, "header_key = 00\nmaster_key_00 = 11\n").unwrap();
+        fs::write(d.path().join("title.keys"), "0100 = 22\n").unwrap();
+        installer_cles_switch(&ou, &prod).unwrap();
+        assert!(
+            cles_switch(&ou).is_file() && cles_switch(&ou).with_file_name("title.keys").is_file()
+        );
+        assert!(!firmware_switch(&ou));
+        assert_eq!(
+            arguments_nextendo(Path::new("jeu.nsp")),
+            ["--fullscreen", "jeu.nsp"]
+        );
+    }
 
     #[test]
     fn cemu_portable_et_reglages_gardes() {

@@ -50,6 +50,11 @@ pub fn cible(nom: &str, ou: &Emplacements) -> Option<Cible> {
             dossier: emulateurs.join("cemu"),
             garder: vec!["portable", "keys.txt", "graphicPacks"],
         }),
+        // « portable » : clés, firmware, sauvegardes et compte Nextendo.
+        "nextendo" => Some(Cible::Dossier {
+            dossier: emulateurs.join("nextendo"),
+            garder: vec!["portable"],
+        }),
         "melonds" => Some(Cible::Dossier {
             dossier: emulateurs.join("melonds"),
             garder: vec!["melonDS.toml"],

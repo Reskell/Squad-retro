@@ -47,7 +47,8 @@ fn main() {
     for c in Console::TOUTES {
         let m: Vec<Manque> = manques(c, &ou)
             .into_iter()
-            .filter(|m| *m != Manque::Bios)
+            // BIOS, clés et firmware viennent de la console de chacun.
+            .filter(|m| !matches!(m, Manque::Bios | Manque::ClesSwitch | Manque::FirmwareSwitch))
             .collect();
         if m.is_empty() {
             println!("PRÊTE {}", c.nom());

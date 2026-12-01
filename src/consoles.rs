@@ -30,6 +30,7 @@ pub enum Console {
     Ps2,
     Arcade,
     WiiU,
+    Switch,
 }
 
 /// Ce qui fait tourner une console.
@@ -42,13 +43,15 @@ pub enum Moteur {
     Dolphin,
     /// Cemu, pour la Wii U.
     Cemu,
+    /// Nextendo (Ryujinx avec le réseau en ligne Nextendo), pour la Switch.
+    Nextendo,
     /// melonDS, pour la DS (multijoueur local entre fenêtres et en réseau local).
     MelonDs,
 }
 
 impl Console {
     /// Toutes les consoles, dans l'ordre d'affichage.
-    pub const TOUTES: [Console; 18] = [
+    pub const TOUTES: [Console; 19] = [
         Console::Nes,
         Console::Snes,
         Console::N64,
@@ -67,6 +70,7 @@ impl Console {
         Console::Ps2,
         Console::Arcade,
         Console::WiiU,
+        Console::Switch,
     ];
 
     /// Le nom affiché.
@@ -90,6 +94,7 @@ impl Console {
             Console::Ps2 => "PlayStation 2",
             Console::Arcade => "Arcade",
             Console::WiiU => "Wii U",
+            Console::Switch => "Switch",
         }
     }
 
@@ -114,6 +119,7 @@ impl Console {
             Console::Ps2 => "ps2",
             Console::Arcade => "arcade",
             Console::WiiU => "wiiu",
+            Console::Switch => "switch",
         }
     }
 
@@ -139,6 +145,7 @@ impl Console {
             Console::Arcade => &["zip"],
             // Formats déchiffrés (wua, rpx) ou images de disque (wud, wux, avec keys.txt).
             Console::WiiU => &["wua", "wud", "wux", "rpx"],
+            Console::Switch => &["nsp", "xci"],
         }
     }
 
@@ -158,6 +165,7 @@ impl Console {
             Console::Gba => Moteur::Retroarch { core: "mgba" },
             Console::Nds => Moteur::MelonDs,
             Console::WiiU => Moteur::Cemu,
+            Console::Switch => Moteur::Nextendo,
             Console::Mastersystem | Console::Megadrive => Moteur::Retroarch {
                 core: "genesis_plus_gx",
             },

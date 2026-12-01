@@ -143,7 +143,7 @@ pub fn nom_core_retroarch(console: Console) -> &'static str {
         Console::Psp => "PPSSPP",
         Console::Ps2 => "LRPS2",
         Console::Arcade => "FinalBurn Neo",
-        Console::Gamecube | Console::Wii | Console::WiiU | Console::Nds => "",
+        Console::Gamecube | Console::Wii | Console::WiiU | Console::Nds | Console::Switch => "",
     }
 }
 

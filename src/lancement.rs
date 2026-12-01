@@ -46,10 +46,17 @@ impl Commande {
 #[serde(tag = "manque", rename_all = "snake_case")]
 pub enum Manque {
     Retroarch,
-    Core { core: String },
+    Core {
+        core: String,
+    },
     Dolphin,
     Cemu,
     MelonDs,
+    Nextendo,
+    /// Les clés de sa Switch (prod.keys).
+    ClesSwitch,
+    /// Le firmware de sa Switch, à installer une fois dans Nextendo.
+    FirmwareSwitch,
     Bios,
 }
 
@@ -64,6 +71,9 @@ impl Manque {
             Manque::Dolphin => "Dolphin (GameCube et Wii) n'est pas encore installé : lance l'installation des émulateurs.".into(),
             Manque::Cemu => "Cemu (Wii U) n'est pas encore installé : lance l'installation des émulateurs.".into(),
             Manque::MelonDs => "melonDS (DS) n'est pas encore installé : lance l'installation des émulateurs.".into(),
+            Manque::Nextendo => "Nextendo (Switch) n'est pas encore installé : lance l'installation des émulateurs.".into(),
+            Manque::ClesSwitch => "La Switch a besoin des clés de ta console : Réglages > Émulateurs > « Clés de ma Switch » (fichier prod.keys).".into(),
+            Manque::FirmwareSwitch => "Installe une fois le firmware de ta Switch : Réglages > Émulateurs > « Ouvrir Nextendo », puis Outils > Installer un firmware.".into(),
             Manque::Bios => console.aide_bios().into(),
         }
     }
@@ -94,6 +104,15 @@ pub fn manques(console: Console, ou: &Emplacements) -> Vec<Manque> {
         Moteur::Cemu => {
             if !ou.cemu.is_file() {
                 m.push(Manque::Cemu);
+            }
+        }
+        Moteur::Nextendo => {
+            if !autonomes::exe_nextendo(ou).is_file() {
+                m.push(Manque::Nextendo);
+            } else if !autonomes::cles_switch(ou).is_file() {
+                m.push(Manque::ClesSwitch);
+            } else if !autonomes::firmware_switch(ou) {
+                m.push(Manque::FirmwareSwitch);
             }
         }
         Moteur::MelonDs => {
@@ -127,6 +146,7 @@ pub fn preparer(
         Moteur::Retroarch { .. } => retroarch::preparer(console, ou, profil, session),
         Moteur::Dolphin => dolphin::preparer(console, ou, profil, session),
         Moteur::Cemu => autonomes::preparer_cemu(ou, profil),
+        Moteur::Nextendo => autonomes::preparer_nextendo(ou),
         Moteur::MelonDs => {
             let mapping = profil
                 .mapping
@@ -160,6 +180,10 @@ pub fn commande(
         Moteur::MelonDs => Commande {
             programme: ou.melonds.clone(),
             arguments: autonomes::arguments_melonds(rom),
+        },
+        Moteur::Nextendo => Commande {
+            programme: autonomes::exe_nextendo(ou),
+            arguments: autonomes::arguments_nextendo(rom),
         },
     }
 }

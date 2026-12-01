@@ -261,6 +261,7 @@ pub fn boutons(console: Console) -> &'static [BoutonConsole] {
         Console::Gba
         | Console::Nds
         | Console::WiiU
+        | Console::Switch
         | Console::Megadrive
         | Console::Saturn
         | Console::Arcade => SNES,
@@ -385,7 +386,8 @@ pub enum Etape {
 pub fn etapes(console: Console) -> Vec<Etape> {
     // Cemu garde sa propre configuration de manette : on ne propose que la
     // détection et la partie test.
-    if console == Console::WiiU {
+    // Nextendo aussi (sa page Réglages > Entrées).
+    if matches!(console, Console::WiiU | Console::Switch) {
         return vec![Etape::Manette, Etape::PartieTest];
     }
     let mut e = vec![

@@ -207,6 +207,7 @@ pub fn composants_requis(console: Console) -> Vec<String> {
         crate::consoles::Moteur::Dolphin => vec!["dolphin".into()],
         crate::consoles::Moteur::Cemu => vec!["cemu".into()],
         crate::consoles::Moteur::MelonDs => vec!["melonds".into()],
+        crate::consoles::Moteur::Nextendo => vec!["nextendo".into()],
     }
 }
 
