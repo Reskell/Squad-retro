@@ -124,7 +124,7 @@ pub struct Joueur {
 pub fn lire_points(json: &str) -> Result<(u64, u64), String> {
     #[derive(Deserialize)]
     struct P {
-        #[serde(rename = "Points", default)]
+        #[serde(rename = "Points")]
         points: u64,
         #[serde(rename = "SoftcorePoints", default)]
         soft: u64,
@@ -169,7 +169,7 @@ pub fn lire_recents(json: &str) -> Vec<Succes> {
 
 /// Trie le classement : points (mode difficile) puis points normaux.
 pub fn classer(mut joueurs: Vec<Joueur>) -> Vec<Joueur> {
-    joueurs.sort_by(|a, b| (b.points, b.points_soft).cmp(&(a.points, a.points_soft)));
+    joueurs.sort_by_key(|j| std::cmp::Reverse((j.points, j.points_soft)));
     joueurs
 }
 
