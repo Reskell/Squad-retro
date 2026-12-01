@@ -275,6 +275,50 @@ impl Drop for Tunnel {
     }
 }
 
+/// Côté invité, pour le jeu lui-même (RetroArch joue en TCP) : un port
+/// local qui mène, par le relais, au RetroArch de l'hôte. L'invité dit à
+/// RetroArch de se connecter à 127.0.0.1:`port`.
+pub struct Passerelle {
+    pub port: u16,
+    actif: Arc<AtomicBool>,
+}
+
+impl Passerelle {
+    pub fn ouvrir(relais: &str, code: &str) -> Result<Passerelle, String> {
+        let ecoute = TcpListener::bind("127.0.0.1:0").map_err(|e| e.to_string())?;
+        let port = ecoute.local_addr().map_err(|e| e.to_string())?.port();
+        let actif = Arc::new(AtomicBool::new(true));
+        let (a, relais, code) = (actif.clone(), relais.to_string(), code.to_string());
+        thread::spawn(move || {
+            for local in ecoute.incoming().flatten() {
+                if !a.load(Ordering::Relaxed) {
+                    break;
+                }
+                let (relais, code) = (relais.clone(), code.clone());
+                thread::spawn(move || {
+                    if let Ok(distant) = rejoindre(&relais, &code) {
+                        relier(local, distant);
+                    }
+                });
+            }
+        });
+        Ok(Passerelle { port, actif })
+    }
+}
+
+impl Drop for Passerelle {
+    fn drop(&mut self) {
+        self.actif.store(false, Ordering::Relaxed);
+        // Débloque l'attente de connexion pour que le fil s'arrête.
+        let _ = TcpStream::connect(("127.0.0.1", self.port));
+    }
+}
+
+/// Le code du flux de jeu d'une room (à côté de celui du salon).
+pub fn code_jeu(room: &str) -> String {
+    format!("{room}-jeu")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -311,6 +355,13 @@ mod tests {
         let mut l = String::new();
         io::BufReader::new(f).read_line(&mut l).unwrap();
         assert_eq!(l, "SALUT\n");
+        // La passerelle locale mène au même endroit.
+        let p = Passerelle::ouvrir(&adr, "room-1").unwrap();
+        let mut g = TcpStream::connect(("127.0.0.1", p.port)).unwrap();
+        g.write_all(b"jeu\n").unwrap();
+        let mut l = String::new();
+        io::BufReader::new(g).read_line(&mut l).unwrap();
+        assert_eq!(l, "JEU\n");
         tunnel.fermer();
     }
 }
