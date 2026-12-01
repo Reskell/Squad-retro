@@ -1,5 +1,5 @@
 {
-  "revision": 4,
+  "revision": 5,
   "composants": {
     "retroarch": {
       "version": "1.21.0",
@@ -9,82 +9,87 @@
     "shaders": {
       "version": "1.21.0",
       "url": "https://buildbot.libretro.com/assets/frontend/shaders_slang.zip",
-      "sha256": "93944376608aadaf28580d0221642b2aff27f62209a6cbbdcbabedb31572bd7e"
+      "sha256": "2fb2e6ac1a0f888ccfdc7612679849cea86b4c61218183d6f18037de36ee42e5"
     },
     "core:mesen": {
-      "version": "20261126",
-      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r4/mesen_libretro.dll.zip",
-      "sha256": "7814800b47c76a515efc7f4c5597c81b04ee25a3b7cf2bb4fbace5e691d93480"
+      "version": "20261201",
+      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r5/mesen_libretro.dll.zip",
+      "sha256": "e021d5dc733fa4fafbedfb5ffcc111c36eae35c0c274c132b42c43151aa126ce"
     },
     "core:snes9x": {
-      "version": "20261126",
-      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r4/snes9x_libretro.dll.zip",
-      "sha256": "4c2b18e693d4bce5c7c88fd927839e8b09e6791104773053766ba2707413ecce"
+      "version": "20261201",
+      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r5/snes9x_libretro.dll.zip",
+      "sha256": "238363c640d2eca8179c68322ec1a68fe49783189faed12e9138ec024134cb4f"
     },
     "core:mupen64plus_next": {
-      "version": "20261126",
-      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r4/mupen64plus_next_libretro.dll.zip",
-      "sha256": "f9666e800feb057575b333608bd44223e4a8f2e7267678ffa1e8dec3052e7cee"
+      "version": "20261201",
+      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r5/mupen64plus_next_libretro.dll.zip",
+      "sha256": "deb8c11170491a6c7ff95c6ac4e126dea9cbf3b25b3fdd13df622796c12dab28"
     },
     "core:swanstation": {
-      "version": "20261126",
-      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r4/swanstation_libretro.dll.zip",
-      "sha256": "8a4736aa65232417bbd3f66a17a297b54a2dfc0dffdad9e2a4e6a828bd7608a8"
+      "version": "20261201",
+      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r5/swanstation_libretro.dll.zip",
+      "sha256": "6aef02d8dbff5b364e46d39616963175535d3d165f29b82e52169785885333b5"
     },
     "core:gambatte": {
-      "version": "20261126",
-      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r4/gambatte_libretro.dll.zip",
-      "sha256": "e39c345b415e6bae290913bef31a590c41050bfdff12975c82efe429218a9f34"
+      "version": "20261201",
+      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r5/gambatte_libretro.dll.zip",
+      "sha256": "9bbc49cd103d7a5651b74a1cf2886f04e665278a68e1bc9178b22635973875c7"
     },
     "core:mgba": {
-      "version": "20261126",
-      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r4/mgba_libretro.dll.zip",
-      "sha256": "e86025fa6855166c8f680aad8296fc38d3dfc32c43c1d8a670e5d61866571b62"
-    },
-    "core:melondsds": {
-      "version": "20261126",
-      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r4/melondsds_libretro.dll.zip",
-      "sha256": "27024b0ea21a2932b51e7f52e1339b21c4267ce582feb0b1e66a8651b49a6001"
+      "version": "20261201",
+      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r5/mgba_libretro.dll.zip",
+      "sha256": "a6948c0f3e55c9ef71de68de13b594ad2a84dc235aebe43ff3c2c6a619648852"
     },
     "core:genesis_plus_gx": {
-      "version": "20261126",
-      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r4/genesis_plus_gx_libretro.dll.zip",
-      "sha256": "9c7c6fae853ac425e7360ba1ba61a2213cec1d143336cd3f320fe53c0c45b654"
+      "version": "20261201",
+      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r5/genesis_plus_gx_libretro.dll.zip",
+      "sha256": "cc52f87d9c750f1ff3d0dec27e7a8770cc5db3253b24cba34ee3279ee1a88d7a"
     },
     "core:mednafen_pce_fast": {
-      "version": "20261126",
-      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r4/mednafen_pce_fast_libretro.dll.zip",
-      "sha256": "42490cefe8e5040c206a11f439a2e528456aa630bb248e5727a7f4cb171ac11e"
+      "version": "20261201",
+      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r5/mednafen_pce_fast_libretro.dll.zip",
+      "sha256": "99a8524a4627b33f930cad03b7e52fc5a4277342a8a27b413f0336ae1360fc8a"
     },
     "core:mednafen_saturn": {
-      "version": "20261126",
-      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r4/mednafen_saturn_libretro.dll.zip",
-      "sha256": "dc8bccba3b580f141263c7d2304edf32f91287ed2ea1e6ef3c77b0e0450a6eef"
+      "version": "20261201",
+      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r5/mednafen_saturn_libretro.dll.zip",
+      "sha256": "cfa9f0e1d48a110d74cff3b1cd78653b125361d98491aad675837481b8f074e6"
     },
     "core:flycast": {
-      "version": "20261126",
-      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r4/flycast_libretro.dll.zip",
-      "sha256": "6a33e7f77ebe3640af6131fad256fdb61ff05fc273143cd28f450a12315abc4b"
+      "version": "20261201",
+      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r5/flycast_libretro.dll.zip",
+      "sha256": "b6e65adff66b097ae30cd03c20a510dda7035b60e60bfc69329a89d62cd13eef"
     },
     "core:ppsspp": {
-      "version": "20261126",
-      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r4/ppsspp_libretro.dll.zip",
-      "sha256": "aac356f0db8cd616c2da2bb06d4322fc4b27b8b8bc3445299c63b7b5295b758b"
+      "version": "20261201",
+      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r5/ppsspp_libretro.dll.zip",
+      "sha256": "b9cd2f45b1ddbe38a65bc4be84b9aa03ad78e1513d6b21b5b74f671033d355ac"
     },
     "core:pcsx2": {
-      "version": "20261126",
-      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r4/pcsx2_libretro.dll.zip",
-      "sha256": "3da611d5c9afa30f09145cf7703fdac1f1e8dd7af78ac84f4d63cc437ee64238"
+      "version": "20261201",
+      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r5/pcsx2_libretro.dll.zip",
+      "sha256": "7bc9645098eb01df63d3909ce18465b893569d3d4a3ec9c18842466b50301831"
     },
     "core:fbneo": {
-      "version": "20261126",
-      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r4/fbneo_libretro.dll.zip",
-      "sha256": "dfdc0ae6fbc32aabf65a4fdaa7790c0697a02f19623d6df4804e1c4355c3f6f8"
+      "version": "20261201",
+      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r5/fbneo_libretro.dll.zip",
+      "sha256": "932072fe62752172de48fd3f4384c16e719361b2a9d797bc09779c8d81f794ea"
     },
     "dolphin": {
       "version": "2509",
       "url": "https://dl.dolphin-emu.org/releases/2509/dolphin-2509-x64.7z",
       "sha256": "3a910cd09887bdc17df0d344de18249ac9c060d006649cd8660b791a5e8ba355"
+    },
+    "cemu": {
+      "version": "2.6",
+      "url": "https://github.com/cemu-project/Cemu/releases/download/v2.6/cemu-2.6-windows-x64.zip",
+      "sha256": "a6bcc2bc42a362d10213819948f3152fae7d47f70067f25939b51d3ddcfb0896"
+    },
+    "melonds": {
+      "version": "1.1",
+      "url": "https://github.com/melonDS-emu/melonDS/releases/download/1.1/melonDS-1.1-windows-x86_64.zip",
+      "sha256": "9f3f8a244103be20b5b657af5b0ed1b2a66bb20a7181476a6d294c9a53d4f8c8"
     }
   }
 }
