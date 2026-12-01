@@ -258,7 +258,12 @@ pub fn boutons(console: Console) -> &'static [BoutonConsole] {
         // Les autres reprennent la manette la plus proche : le moteur
         // RetroArch parle partout le même « RetroPad ».
         Console::Gb | Console::Mastersystem | Console::Pcengine => NES,
-        Console::Gba | Console::Nds | Console::WiiU | Console::Megadrive | Console::Saturn | Console::Arcade => SNES,
+        Console::Gba
+        | Console::Nds
+        | Console::WiiU
+        | Console::Megadrive
+        | Console::Saturn
+        | Console::Arcade => SNES,
         Console::Dreamcast | Console::Psp | Console::Ps2 => PS1,
     }
 }
@@ -428,7 +433,9 @@ mod tests {
         assert!(ini.contains("C-Stick/Up"));
         assert!(ini.contains("[GCPad2]\nDevice = XInput/1/Gamepad"));
         assert!(ini.contains("[GCPad4]"));
-        assert!(!Mapping::par_defaut(Console::Gamecube).gcpad_dolphin_avec(Console::Gamecube, false).contains("Rumble"));
+        assert!(!Mapping::par_defaut(Console::Gamecube)
+            .gcpad_dolphin_avec(Console::Gamecube, false)
+            .contains("Rumble"));
     }
 
     #[test]

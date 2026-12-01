@@ -227,7 +227,10 @@ impl Room {
             hote: hote.pseudo.clone(),
             max: max.max(2),
             privee,
-            places: vec![Place { port: Some(1), ..hote }],
+            places: vec![Place {
+                port: Some(1),
+                ..hote
+            }],
             etat: Etat::Attente,
             messages: Vec::new(),
             exclus: Vec::new(),
@@ -241,11 +244,19 @@ impl Room {
 
     /// Un message dans le chat (200 caractères au plus, 50 messages gardés).
     pub fn dire(&mut self, pseudo: &str, texte: &str) -> bool {
-        let texte: String = texte.trim().chars().filter(|c| !c.is_control()).take(200).collect();
+        let texte: String = texte
+            .trim()
+            .chars()
+            .filter(|c| !c.is_control())
+            .take(200)
+            .collect();
         if texte.is_empty() || !self.places.iter().any(|p| p.pseudo == pseudo) {
             return false;
         }
-        self.messages.push(MessageRoom { pseudo: pseudo.into(), texte });
+        self.messages.push(MessageRoom {
+            pseudo: pseudo.into(),
+            texte,
+        });
         let trop = self.messages.len().saturating_sub(50);
         self.messages.drain(..trop);
         true
@@ -307,8 +318,14 @@ impl Room {
         }
         let joueurs = self.places.iter().filter(|p| !p.spectateur).count();
         if joueur.spectateur {
-            if !matches!(self.console.moteur(), crate::consoles::Moteur::Retroarch { .. }) {
-                return Err(format!("Le mode spectateur n'existe pas encore pour la {}.", self.console.nom()));
+            if !matches!(
+                self.console.moteur(),
+                crate::consoles::Moteur::Retroarch { .. }
+            ) {
+                return Err(format!(
+                    "Le mode spectateur n'existe pas encore pour la {}.",
+                    self.console.nom()
+                ));
             }
             if self.places.len() - joueurs >= 8 {
                 return Err("Il y a déjà 8 spectateurs.".into());
@@ -319,7 +336,10 @@ impl Room {
         if self.exclus.contains(&joueur.pseudo.to_lowercase()) {
             return Err("L'hôte t'a retiré de cette room.".into());
         }
-        let reserve = self.reserves.iter().any(|r| r.eq_ignore_ascii_case(&joueur.pseudo));
+        let reserve = self
+            .reserves
+            .iter()
+            .any(|r| r.eq_ignore_ascii_case(&joueur.pseudo));
         let gardees = self
             .reserves
             .iter()
@@ -346,7 +366,11 @@ impl Room {
                 ));
             }
         }
-        let port = if joueur.spectateur { None } else { self.port_libre() };
+        let port = if joueur.spectateur {
+            None
+        } else {
+            self.port_libre()
+        };
         self.places.push(Place { port, ..joueur });
         Ok(())
     }
@@ -360,7 +384,11 @@ impl Room {
 
     /// Coche ou décoche « Prêt ». Annule le compte à rebours si quelqu'un se décoche.
     pub fn basculer_pret(&mut self, pseudo: &str) -> bool {
-        let Some(p) = self.places.iter_mut().find(|p| p.pseudo == pseudo && !p.spectateur) else {
+        let Some(p) = self
+            .places
+            .iter_mut()
+            .find(|p| p.pseudo == pseudo && !p.spectateur)
+        else {
             return false;
         };
         p.pret = !p.pret;
@@ -409,7 +437,18 @@ pub struct Invitation {
     pub adresse: String,
     pub port: u16,
     pub privee: bool,
+    /// L'empreinte SHA-1 du fichier de l'hôte : l'invité sait avant de
+    /// cliquer s'il a la bonne version du jeu.
+    #[serde(default)]
+    pub sha1: Option<String>,
+    /// Le relais par lequel passer (pas de port à ouvrir chez l'hôte).
+    /// Quand il est là, `adresse` et `port` ne servent plus.
+    #[serde(default)]
+    pub relais: Option<String>,
 }
+
+/// La page web qui ouvre l'appli, ou propose de l'installer.
+pub const PAGE_INVITATION: &str = "https://reskell.github.io/Squad-retro/rejoindre/";
 
 /// Le préfixe des liens : l'app s'enregistre pour l'ouvrir.
 pub const SCHEMA: &str = "squadretro://rejoindre";
@@ -424,7 +463,36 @@ impl Invitation {
             encoder(&self.adresse),
             self.port,
             if self.privee { 1 } else { 0 }
-        )
+        ) + &self
+            .sha1
+            .as_ref()
+            .map(|h| format!("&sha1={}", encoder(h)))
+            .unwrap_or_default()
+            + &self
+                .relais
+                .as_ref()
+                .map(|r| format!("&relais={}", encoder(r)))
+                .unwrap_or_default()
+    }
+
+    /// Le lien à coller partout (Discord, SMS…) : une page web qui ouvre
+    /// l'appli, ou propose de l'installer à qui ne l'a pas encore.
+    pub fn lien_web(&self) -> String {
+        format!("{PAGE_INVITATION}#{}", encoder(&self.lien()))
+    }
+
+    /// Relit un lien, qu'il soit direct (squadretro://) ou web (la page).
+    pub fn lire_partout(lien: &str) -> Result<Invitation, String> {
+        let lien = lien.trim();
+        match lien
+            .strip_prefix(PAGE_INVITATION)
+            .and_then(|r| r.strip_prefix('#'))
+        {
+            Some(code) => {
+                Invitation::lire(&decoder(code).ok_or("Ce lien d'invitation n'est pas valide.")?)
+            }
+            None => Invitation::lire(lien),
+        }
     }
 
     pub fn lire(lien: &str) -> Result<Invitation, String> {
@@ -446,6 +514,8 @@ impl Invitation {
             adresse: champ("adresse")?,
             port: champ("port")?.parse().map_err(|_| invalide())?,
             privee: champ("privee")? == "1",
+            sha1: champs.get("sha1").cloned(),
+            relais: champs.get("relais").cloned(),
         })
     }
 }
@@ -561,10 +631,24 @@ mod tests {
             adresse: "90.12.34.56".into(),
             port: 55435,
             privee: true,
+            sha1: None,
+            relais: None,
         };
         let lien = inv.lien();
         assert!(lien.starts_with("squadretro://rejoindre?"));
         assert_eq!(Invitation::lire(&lien).unwrap(), inv);
+        let complete = Invitation {
+            sha1: Some("ab12".into()),
+            relais: Some("relais.exemple.fr".into()),
+            ..inv
+        };
+        let web = complete.lien_web();
+        assert!(web.starts_with(PAGE_INVITATION));
+        assert_eq!(Invitation::lire_partout(&web).unwrap(), complete);
+        assert_eq!(
+            Invitation::lire_partout(&complete.lien()).unwrap(),
+            complete
+        );
         assert!(Invitation::lire("https://exemple.com").is_err());
     }
 
@@ -605,12 +689,27 @@ mod tests_salon {
     use super::*;
 
     fn joueur(p: &str) -> Place {
-        Place { pseudo: p.into(), pret: false, versions: Installees::new(), sha1: "s".into(), avatar: None, port: None, spectateur: false }
+        Place {
+            pseudo: p.into(),
+            pret: false,
+            versions: Installees::new(),
+            sha1: "s".into(),
+            avatar: None,
+            port: None,
+            spectateur: false,
+        }
     }
 
     #[test]
     fn chat_ports_exclusion_reserves() {
-        let mut r = Room::nouvelle("r", Console::Gamecube, "Mario Party 6", joueur("Swift"), 4, false);
+        let mut r = Room::nouvelle(
+            "r",
+            Console::Gamecube,
+            "Mario Party 6",
+            joueur("Swift"),
+            4,
+            false,
+        );
         assert_eq!(r.places[0].port, Some(1));
         r.rejoindre(joueur("Bront")).unwrap();
         assert_eq!(r.places[1].port, Some(2));
@@ -629,7 +728,10 @@ mod tests_salon {
         // Réservations : 4 places, 2 prises, 2 réservées → un inconnu est refusé.
         r.reserver("Vesper").unwrap();
         r.reserver("Lucie").unwrap();
-        assert!(r.rejoindre(joueur("Tibo")).unwrap_err().contains("réservées"));
+        assert!(r
+            .rejoindre(joueur("Tibo"))
+            .unwrap_err()
+            .contains("réservées"));
         r.rejoindre(joueur("vesper")).unwrap();
         assert_eq!(r.places[2].port, Some(3));
         // Exclusion définitive.
@@ -640,7 +742,14 @@ mod tests_salon {
 
     #[test]
     fn spectateurs() {
-        let mut r = Room::nouvelle("r", Console::Snes, "Super Mario World", joueur("Swift"), 2, false);
+        let mut r = Room::nouvelle(
+            "r",
+            Console::Snes,
+            "Super Mario World",
+            joueur("Swift"),
+            2,
+            false,
+        );
         r.rejoindre(joueur("Bront")).unwrap();
         let mut vesper = joueur("Vesper");
         vesper.spectateur = true;
@@ -660,13 +769,19 @@ mod tests_salon {
     #[test]
     fn port_demande_par_l_invite() {
         let s = Session {
-            role: Role::Rejoindre { adresse: "1.2.3.4".into(), port: 55435 },
+            role: Role::Rejoindre {
+                adresse: "1.2.3.4".into(),
+                port: 55435,
+            },
             pseudo: "Bront".into(),
             mot_de_passe: None,
             relais: None,
             port_manette: Some(2),
             spectateur: false,
         };
-        assert!(s.config_retroarch().iter().any(|l| l == r#"netplay_request_device_p2 = "true""#));
+        assert!(s
+            .config_retroarch()
+            .iter()
+            .any(|l| l == r#"netplay_request_device_p2 = "true""#));
     }
 }

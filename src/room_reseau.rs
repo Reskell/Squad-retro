@@ -26,9 +26,13 @@ pub enum Demande {
     Pret,
     Quitter,
     /// Un message dans le chat.
-    Message { texte: String },
+    Message {
+        texte: String,
+    },
     /// Choisir son port manette.
-    Port { port: u8 },
+    Port {
+        port: u8,
+    },
 }
 
 /// Ce que la room envoie aux joueurs (la room est grosse, mais c'est le
@@ -222,7 +226,12 @@ impl ServeurRoom {
         }
         let mut abonnes = self.abonnes.lock().unwrap();
         for (_, f) in abonnes.iter_mut().filter(|(n, _)| n == pseudo) {
-            envoyer(f, &Nouvelle::Refus { raison: "L'hôte t'a retiré de la room.".into() });
+            envoyer(
+                f,
+                &Nouvelle::Refus {
+                    raison: "L'hôte t'a retiré de la room.".into(),
+                },
+            );
             let _ = f.shutdown(Shutdown::Both);
         }
         abonnes.retain(|(n, _)| n != pseudo);
@@ -273,8 +282,30 @@ impl ClientRoom {
         mot_de_passe: Option<String>,
         on_nouvelle: impl Fn(Nouvelle) + Send + 'static,
     ) -> Result<Arc<ClientRoom>, String> {
-        let mut flux = TcpStream::connect((adresse, port))
+        let flux = TcpStream::connect((adresse, port))
             .map_err(|_| "La room ne répond pas : l'hôte est-il joignable ?".to_string())?;
+        ClientRoom::depuis_flux(flux, place, mot_de_passe, on_nouvelle)
+    }
+
+    /// Rejoint une room hébergée derrière un relais (pas de port à ouvrir).
+    pub fn rejoindre_par_relais(
+        relais: &str,
+        code: &str,
+        place: Place,
+        mot_de_passe: Option<String>,
+        on_nouvelle: impl Fn(Nouvelle) + Send + 'static,
+    ) -> Result<Arc<ClientRoom>, String> {
+        let flux = crate::relais::rejoindre(relais, code)?;
+        ClientRoom::depuis_flux(flux, place, mot_de_passe, on_nouvelle)
+    }
+
+    /// Rejoint une room sur une connexion déjà ouverte.
+    pub fn depuis_flux(
+        mut flux: TcpStream,
+        place: Place,
+        mot_de_passe: Option<String>,
+        on_nouvelle: impl Fn(Nouvelle) + Send + 'static,
+    ) -> Result<Arc<ClientRoom>, String> {
         let mut ligne = serde_json::to_string(&Demande::Rejoindre {
             place,
             mot_de_passe,
@@ -308,7 +339,9 @@ impl ClientRoom {
     }
 
     pub fn dire(&self, texte: &str) -> Result<(), String> {
-        self.envoyer(&Demande::Message { texte: texte.into() })
+        self.envoyer(&Demande::Message {
+            texte: texte.into(),
+        })
     }
 
     pub fn choisir_port(&self, port: u8) -> Result<(), String> {

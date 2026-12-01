@@ -31,7 +31,13 @@ pub struct Code {
 impl Code {
     /// Nettoie et vérifie un code saisi à la main.
     pub fn verifier(mut self, console: Console) -> Result<Code, String> {
-        self.nom = self.nom.trim().chars().filter(|c| !c.is_control() && !"[]$".contains(*c)).take(60).collect();
+        self.nom = self
+            .nom
+            .trim()
+            .chars()
+            .filter(|c| !c.is_control() && !"[]$".contains(*c))
+            .take(60)
+            .collect();
         if self.nom.is_empty() {
             return Err("Donne un nom au code.".into());
         }
@@ -55,14 +61,23 @@ impl Code {
         for l in &self.lignes {
             let ok = if dolphin {
                 let parties: Vec<&str> = l.split_whitespace().collect();
-                parties.len() == 2 && parties.iter().all(|p| p.len() == 8 && p.chars().all(|c| c.is_ascii_hexdigit()))
+                parties.len() == 2
+                    && parties
+                        .iter()
+                        .all(|p| p.len() == 8 && p.chars().all(|c| c.is_ascii_hexdigit()))
             } else {
-                l.len() <= 40 && l.chars().all(|c| c.is_ascii_alphanumeric() || "-:+ ".contains(c))
+                l.len() <= 40
+                    && l.chars()
+                        .all(|c| c.is_ascii_alphanumeric() || "-:+ ".contains(c))
             };
             if !ok {
                 return Err(format!(
                     "Ligne refusée : « {l} ». {}",
-                    if dolphin { "Format attendu : 8 chiffres hexadécimaux, un espace, 8 chiffres." } else { "Lettres, chiffres, « - », « : » et « + » seulement." }
+                    if dolphin {
+                        "Format attendu : 8 chiffres hexadécimaux, un espace, 8 chiffres."
+                    } else {
+                        "Lettres, chiffres, « - », « : » et « + » seulement."
+                    }
                 ));
             }
         }
@@ -75,7 +90,10 @@ impl Code {
 pub fn ini_dolphin(codes: &[Code]) -> String {
     let actifs: Vec<&Code> = codes.iter().filter(|c| c.actif).collect();
     let mut ini = String::from("# Écrit par SQUAD//RETRO à chaque lancement.\n");
-    for (format, section) in [(FormatCode::Gecko, "Gecko"), (FormatCode::ActionReplay, "ActionReplay")] {
+    for (format, section) in [
+        (FormatCode::Gecko, "Gecko"),
+        (FormatCode::ActionReplay, "ActionReplay"),
+    ] {
         let liste: Vec<&&Code> = actifs.iter().filter(|c| c.format == format).collect();
         if liste.is_empty() {
             continue;
@@ -150,12 +168,19 @@ pub struct ChoixOption {
 }
 
 /// Les codes à activer d'après les choix faits dans le menu d'un mod.
-pub fn codes_des_options(options: &[OptionMod], choix: &std::collections::BTreeMap<String, usize>) -> Vec<Code> {
+pub fn codes_des_options(
+    options: &[OptionMod],
+    choix: &std::collections::BTreeMap<String, usize>,
+) -> Vec<Code> {
     options
         .iter()
         .flat_map(|o| {
             let i = choix.get(&o.id).copied().unwrap_or(o.defaut);
-            o.choix.get(i).or_else(|| o.choix.get(o.defaut)).map(|c| c.codes.clone()).unwrap_or_default()
+            o.choix
+                .get(i)
+                .or_else(|| o.choix.get(o.defaut))
+                .map(|c| c.codes.clone())
+                .unwrap_or_default()
         })
         .map(|c| Code { actif: true, ..c })
         .collect()
@@ -167,31 +192,56 @@ mod tests {
     use std::collections::BTreeMap;
 
     fn code(nom: &str, lignes: &[&str], format: FormatCode) -> Code {
-        Code { nom: nom.into(), format, lignes: lignes.iter().map(|s| s.to_string()).collect(), actif: true }
+        Code {
+            nom: nom.into(),
+            format,
+            lignes: lignes.iter().map(|s| s.to_string()).collect(),
+            actif: true,
+        }
     }
 
     #[test]
     fn verifie_les_codes() {
-        let c = code(" Vies [infinies] ", &["0412ab00 00000063\n", ""], FormatCode::Retroarch).verifier(Console::Gamecube).unwrap();
+        let c = code(
+            " Vies [infinies] ",
+            &["0412ab00 00000063\n", ""],
+            FormatCode::Retroarch,
+        )
+        .verifier(Console::Gamecube)
+        .unwrap();
         assert_eq!(c.nom, "Vies infinies");
         assert_eq!(c.format, FormatCode::Gecko);
         assert_eq!(c.lignes, vec!["0412AB00 00000063"]);
-        assert!(code("x", &["zz"], FormatCode::Gecko).verifier(Console::Gamecube).is_err());
-        let gg = code("Saut", &["SXIOPO"], FormatCode::Gecko).verifier(Console::Nes).unwrap();
+        assert!(code("x", &["zz"], FormatCode::Gecko)
+            .verifier(Console::Gamecube)
+            .is_err());
+        let gg = code("Saut", &["SXIOPO"], FormatCode::Gecko)
+            .verifier(Console::Nes)
+            .unwrap();
         assert_eq!(gg.format, FormatCode::Retroarch);
-        assert!(code("x", &["rm -rf /"], FormatCode::Retroarch).verifier(Console::Snes).is_err());
+        assert!(code("x", &["rm -rf /"], FormatCode::Retroarch)
+            .verifier(Console::Snes)
+            .is_err());
     }
 
     #[test]
     fn ecrit_les_fichiers() {
         let mut inactif = code("Off", &["00000000 00000000"], FormatCode::Gecko);
         inactif.actif = false;
-        let ini = ini_dolphin(&[code("60 FPS", &["04000000 00000001"], FormatCode::Gecko), code("AR", &["01234567 89ABCDEF"], FormatCode::ActionReplay), inactif]);
+        let ini = ini_dolphin(&[
+            code("60 FPS", &["04000000 00000001"], FormatCode::Gecko),
+            code("AR", &["01234567 89ABCDEF"], FormatCode::ActionReplay),
+            inactif,
+        ]);
         assert!(ini.contains("[Gecko]\n$60 FPS\n04000000 00000001\n[Gecko_Enabled]\n$60 FPS\n"));
         assert!(ini.contains("[ActionReplay_Enabled]\n$AR"));
         assert!(!ini.contains("Off"));
         let cht = cht_retroarch(&[code("Saut", &["SXIOPO", "AAAA"], FormatCode::Retroarch)]);
-        assert!(cht.contains("cheats = 1") && cht.contains("cheat0_code = \"SXIOPO+AAAA\"") && cht.contains("cheat0_enable = true"));
+        assert!(
+            cht.contains("cheats = 1")
+                && cht.contains("cheat0_code = \"SXIOPO+AAAA\"")
+                && cht.contains("cheat0_enable = true")
+        );
     }
 
     #[test]
@@ -202,8 +252,17 @@ mod tests {
             defaut: 0,
             aide: String::new(),
             choix: vec![
-                ChoixOption { nom: "Écran partagé".into(), codes: vec![] },
-                ChoixOption { nom: "Plein écran".into(), codes: vec![Code { actif: false, ..code("Plein", &["04000000 00000002"], FormatCode::Gecko) }] },
+                ChoixOption {
+                    nom: "Écran partagé".into(),
+                    codes: vec![],
+                },
+                ChoixOption {
+                    nom: "Plein écran".into(),
+                    codes: vec![Code {
+                        actif: false,
+                        ..code("Plein", &["04000000 00000002"], FormatCode::Gecko)
+                    }],
+                },
             ],
         }];
         assert!(codes_des_options(&options, &BTreeMap::new()).is_empty());

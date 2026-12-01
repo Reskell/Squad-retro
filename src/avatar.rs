@@ -105,7 +105,11 @@ impl Comptes {
     }
 
     /// Ajoute ou met à jour un profil ; un id vide en crée un nouveau.
-    pub fn enregistrer(&mut self, mut compte: Compte, nouvel_id: impl FnOnce() -> String) -> Result<Compte, String> {
+    pub fn enregistrer(
+        &mut self,
+        mut compte: Compte,
+        nouvel_id: impl FnOnce() -> String,
+    ) -> Result<Compte, String> {
         compte.pseudo = Compte::pseudo_propre(&compte.pseudo);
         if compte.pseudo.is_empty() {
             return Err("Choisis un pseudo.".into());
@@ -116,9 +120,16 @@ impl Comptes {
             .iter()
             .any(|c| c.id != compte.id && c.pseudo.eq_ignore_ascii_case(&compte.pseudo))
         {
-            return Err(format!("Le pseudo « {} » est déjà pris sur ce PC.", compte.pseudo));
+            return Err(format!(
+                "Le pseudo « {} » est déjà pris sur ce PC.",
+                compte.pseudo
+            ));
         }
-        match self.liste.iter_mut().find(|c| !compte.id.is_empty() && c.id == compte.id) {
+        match self
+            .liste
+            .iter_mut()
+            .find(|c| !compte.id.is_empty() && c.id == compte.id)
+        {
             Some(c) => *c = compte.clone(),
             None => {
                 if self.liste.len() >= 12 {
@@ -171,7 +182,13 @@ mod tests {
 
     #[test]
     fn nettoie_et_tire() {
-        let a = Avatar { teint: 200, coiffure: 9, accessoire: 7, ..Default::default() }.nettoyer();
+        let a = Avatar {
+            teint: 200,
+            coiffure: 9,
+            accessoire: 7,
+            ..Default::default()
+        }
+        .nettoyer();
         assert!(a.teint < TEINTS && a.coiffure < COIFFURES && a.accessoire < ACCESSOIRES);
         assert_eq!(Avatar::depuis("Swift"), Avatar::depuis("swift"));
         assert_ne!(Avatar::depuis("Swift"), Avatar::depuis("Bront"));
@@ -186,12 +203,26 @@ mod tests {
             format!("p{n}")
         };
         let swift = c
-            .enregistrer(Compte { id: String::new(), pseudo: "  Swift\n".into(), avatar: Avatar::default() }, &mut id)
+            .enregistrer(
+                Compte {
+                    id: String::new(),
+                    pseudo: "  Swift\n".into(),
+                    avatar: Avatar::default(),
+                },
+                &mut id,
+            )
             .unwrap();
         assert_eq!(swift.pseudo, "Swift");
         assert_eq!(swift.id, "p1");
         assert!(c
-            .enregistrer(Compte { id: String::new(), pseudo: "swift".into(), avatar: Avatar::default() }, &mut id)
+            .enregistrer(
+                Compte {
+                    id: String::new(),
+                    pseudo: "swift".into(),
+                    avatar: Avatar::default()
+                },
+                &mut id
+            )
             .is_err());
         let mut modifie = swift.clone();
         modifie.avatar.tenue = 3;
@@ -207,7 +238,15 @@ mod tests {
     fn croises() {
         let mut l = Vec::new();
         for (p, vu) in [("Bront", 1), ("Vesper", 2), ("bront", 3)] {
-            noter_croise(&mut l, Croise { pseudo: p.into(), avatar: Avatar::default(), jeu: "MP6".into(), vu });
+            noter_croise(
+                &mut l,
+                Croise {
+                    pseudo: p.into(),
+                    avatar: Avatar::default(),
+                    jeu: "MP6".into(),
+                    vu,
+                },
+            );
         }
         assert_eq!(l.len(), 2);
         assert_eq!(l[0].vu, 3);

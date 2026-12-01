@@ -96,7 +96,10 @@ impl Installes {
     }
     /// Le mod installé dont ce fichier est la variante.
     pub fn mod_du_fichier(&self, fichier: &Path) -> Option<&str> {
-        self.0.iter().find(|(_, i)| i.fichier == fichier).map(|(id, _)| id.as_str())
+        self.0
+            .iter()
+            .find(|(_, i)| i.fichier == fichier)
+            .map(|(id, _)| id.as_str())
     }
 
     /// Les mods dont une version plus récente est au catalogue.

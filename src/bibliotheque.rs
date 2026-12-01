@@ -105,7 +105,11 @@ impl Bibliotheque {
     /// frappe passent (« zelad », « mario prty ») : les titres exacts d'abord,
     /// puis ceux trouvés malgré une faute.
     pub fn rechercher(&self, texte: &str) -> Vec<&Fiche> {
-        let mots: Vec<String> = texte.split_whitespace().map(simplifier).filter(|m| !m.is_empty()).collect();
+        let mots: Vec<String> = texte
+            .split_whitespace()
+            .map(simplifier)
+            .filter(|m| !m.is_empty())
+            .collect();
         if mots.is_empty() {
             return Vec::new();
         }
@@ -202,7 +206,9 @@ fn distance(a: &str, b: &str) -> usize {
     for i in 1..=a.len() {
         for j in 1..=b.len() {
             let cout = usize::from(a[i - 1] != b[j - 1]);
-            d[i][j] = (d[i - 1][j] + 1).min(d[i][j - 1] + 1).min(d[i - 1][j - 1] + cout);
+            d[i][j] = (d[i - 1][j] + 1)
+                .min(d[i][j - 1] + 1)
+                .min(d[i - 1][j - 1] + cout);
             if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
                 d[i][j] = d[i][j].min(d[i - 2][j - 2] + 1);
             }

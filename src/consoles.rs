@@ -242,7 +242,10 @@ mod tests {
         assert!(Console::Snes.accepte(Path::new("Zelda.SFC")));
         assert!(!Console::Snes.accepte(Path::new("Zelda.nes")));
         assert_eq!(Console::depuis_dossier("GameCube"), Some(Console::Gamecube));
-        assert_eq!(Console::depuis_dossier("dreamcast"), Some(Console::Dreamcast));
+        assert_eq!(
+            Console::depuis_dossier("dreamcast"),
+            Some(Console::Dreamcast)
+        );
         assert_eq!(Console::depuis_dossier("amiga"), None);
         assert!(Console::Gba.accepte(Path::new("Zelda.gba")));
     }

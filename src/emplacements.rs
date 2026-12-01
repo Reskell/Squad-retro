@@ -53,8 +53,14 @@ impl Emplacements {
             } else {
                 "dolphin-emu"
             }),
-            cemu: emulateurs.join("cemu").join(if cfg!(windows) { "Cemu.exe" } else { "Cemu" }),
-            melonds: emulateurs.join("melonds").join(if cfg!(windows) { "melonDS.exe" } else { "melonDS" }),
+            cemu: emulateurs
+                .join("cemu")
+                .join(if cfg!(windows) { "Cemu.exe" } else { "Cemu" }),
+            melonds: emulateurs.join("melonds").join(if cfg!(windows) {
+                "melonDS.exe"
+            } else {
+                "melonDS"
+            }),
             donnees: donnees.to_path_buf(),
         }
     }
@@ -93,6 +99,17 @@ impl Emplacements {
     pub fn dolphin_tool(&self) -> PathBuf {
         let dossier = self.dolphin.parent().unwrap_or(Path::new("."));
         dossier.join(exe("DolphinTool"))
+    }
+    /// ffmpeg, pour les clips.
+    pub fn ffmpeg(&self) -> PathBuf {
+        self.emulateurs()
+            .join("ffmpeg")
+            .join("bin")
+            .join(exe("ffmpeg"))
+    }
+    /// Où les clips sont rangés.
+    pub fn clips(&self) -> PathBuf {
+        self.donnees.join("clips")
     }
     /// L'outil de conversion des disques PS1 (vers .chd).
     pub fn chdman(&self) -> PathBuf {

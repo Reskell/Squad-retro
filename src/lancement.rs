@@ -128,7 +128,10 @@ pub fn preparer(
         Moteur::Dolphin => dolphin::preparer(console, ou, profil, session),
         Moteur::Cemu => autonomes::preparer_cemu(ou, profil),
         Moteur::MelonDs => {
-            let mapping = profil.mapping.clone().unwrap_or_else(|| crate::manettes::Mapping::par_defaut(console));
+            let mapping = profil
+                .mapping
+                .clone()
+                .unwrap_or_else(|| crate::manettes::Mapping::par_defaut(console));
             autonomes::preparer_melonds(ou, &mapping, profil)
         }
     }

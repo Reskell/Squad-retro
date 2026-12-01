@@ -26,19 +26,33 @@
 //! - `diagnostic` : le rapport en un clic ;
 //! - `avatar` : profils SQUAD, avatars et joueurs croisés (la plaza) ;
 //! - `jaquettes` : l'adresse de la jaquette de chaque jeu ;
-//! - `triches` : codes de triche et menu d'options des mods.
+//! - `triches` : codes de triche et menu d'options des mods ;
+//! - `rangement`, `dump`, `import` : ranger tout seul, vérifier ses dumps,
+//!   reprendre ses jeux et sauvegardes d'autres émulateurs ou de ses consoles ;
+//! - `relais` : jouer sans ouvrir de ports (et le binaire `squad-relais`) ;
+//! - `carnet`, `voyage` : carnet de progression et sauvegarde qui passe
+//!   d'un hôte à l'autre, par le dossier partagé de la bande ;
+//! - `communaute` : réglages et profils de manettes partagés ;
+//! - `capture` : le clip des 30 dernières secondes ;
+//! - `diffusion` : le coop à distance par Sunshine et Moonlight.
 
 pub mod autonomes;
 pub mod avatar;
 pub mod bibliotheque;
+pub mod capture;
+pub mod carnet;
 pub mod catalogue;
+pub mod communaute;
 pub mod consoles;
 pub mod dat;
 pub mod diagnostic;
+pub mod diffusion;
 pub mod dolphin;
+pub mod dump;
 pub mod emplacements;
 pub mod historique;
 pub mod identification;
+pub mod import;
 pub mod installation;
 pub mod jaquettes;
 pub mod lancement;
@@ -46,7 +60,9 @@ pub mod manettes;
 pub mod mods;
 pub mod netplay;
 pub mod profil;
+pub mod rangement;
 pub mod region;
+pub mod relais;
 pub mod retroarch;
 pub mod room_reseau;
 pub mod sauvegarde;
@@ -54,6 +70,7 @@ pub mod succes;
 pub mod synchro;
 pub mod triches;
 pub mod versions;
+pub mod voyage;
 
 pub use bibliotheque::{Bibliotheque, Fiche, Variante};
 pub use consoles::{Console, Moteur};

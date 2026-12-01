@@ -92,7 +92,8 @@ pub fn melonds_toml(mapping: &Mapping, profil: &Profil) -> String {
         let p = mapping.physique(c, id).unwrap_or(defaut);
         sdl_melonds(p).unwrap_or(-1)
     };
-    let volume = (profil.volume.min(100) as u32 * 256 / 100).max(if profil.volume > 0 { 1 } else { 0 });
+    let volume =
+        (profil.volume.min(100) as u32 * 256 / 100).max(if profil.volume > 0 { 1 } else { 0 });
     format!(
         "[Emu]\nExternalBIOSEnable = false\n\n\
          [Audio]\nVolume = {volume}\n\n\
@@ -119,7 +120,10 @@ pub fn melonds_toml(mapping: &Mapping, profil: &Profil) -> String {
 /// Le fichier de config de melonDS : à côté de l'exécutable, il passe en
 /// mode portable.
 pub fn config_melonds(ou: &Emplacements) -> PathBuf {
-    ou.melonds.parent().unwrap_or(Path::new(".")).join("melonDS.toml")
+    ou.melonds
+        .parent()
+        .unwrap_or(Path::new("."))
+        .join("melonDS.toml")
 }
 
 pub fn preparer_melonds(ou: &Emplacements, mapping: &Mapping, profil: &Profil) -> io::Result<()> {
@@ -145,11 +149,16 @@ mod tests {
         let profil = Profil::par_defaut(Console::WiiU);
         preparer_cemu(&ou, &profil).unwrap();
         let reglages = dossier_cemu(&ou).join("settings.xml");
-        assert!(fs::read_to_string(&reglages).unwrap().contains("<fullscreen>true</fullscreen>"));
+        assert!(fs::read_to_string(&reglages)
+            .unwrap()
+            .contains("<fullscreen>true</fullscreen>"));
         fs::write(&reglages, "mes réglages").unwrap();
         preparer_cemu(&ou, &profil).unwrap();
         assert_eq!(fs::read_to_string(&reglages).unwrap(), "mes réglages");
-        assert_eq!(arguments_cemu(Path::new("/j/zelda.wua")), vec!["-f", "-g", "/j/zelda.wua"]);
+        assert_eq!(
+            arguments_cemu(Path::new("/j/zelda.wua")),
+            vec!["-f", "-g", "/j/zelda.wua"]
+        );
     }
 
     #[test]

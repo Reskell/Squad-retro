@@ -142,7 +142,12 @@ mod tests_reglages_jeu {
     #[test]
     fn reglages_du_jeu_par_dessus_la_console() {
         let base = Profil::par_defaut(Console::Snes);
-        let r = ReglagesJeu { image: Some(Image::Cathodique), volume: Some(140), run_ahead: Some(true), ..Default::default() };
+        let r = ReglagesJeu {
+            image: Some(Image::Cathodique),
+            volume: Some(140),
+            run_ahead: Some(true),
+            ..Default::default()
+        };
         let p = base.avec_reglages(&r);
         assert_eq!(p.image, Image::Cathodique);
         assert_eq!(p.volume, 100);

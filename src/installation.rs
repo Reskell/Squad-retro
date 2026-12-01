@@ -58,6 +58,19 @@ pub fn cible(nom: &str, ou: &Emplacements) -> Option<Cible> {
             dossier: emulateurs.join("retroarch").join("shaders"),
             garder: vec![],
         }),
+        "ffmpeg" => Some(Cible::Dossier {
+            dossier: emulateurs.join("ffmpeg"),
+            garder: vec![],
+        }),
+        // Sunshine garde sa config (identifiants, appareils appairés).
+        "sunshine" => Some(Cible::Dossier {
+            dossier: emulateurs.join("sunshine"),
+            garder: vec!["config"],
+        }),
+        "moonlight" => Some(Cible::Dossier {
+            dossier: emulateurs.join("moonlight"),
+            garder: vec!["Moonlight Game Streaming Project"],
+        }),
         "chdman" => Some(Cible::Fichiers {
             dossier: emulateurs.join("outils"),
         }),
@@ -154,7 +167,9 @@ pub fn installer(
     let precedente = etat.composants.get(nom).map(|i| i.version.clone());
     let fichiers = match &cible {
         Cible::Dossier { dossier, garder } => {
-            if let Err(e) = remplacer_dossier(&source, dossier, garder, nom, precedente.as_deref(), ou) {
+            if let Err(e) =
+                remplacer_dossier(&source, dossier, garder, nom, precedente.as_deref(), ou)
+            {
                 let _ = fs::remove_dir_all(&temporaire);
                 return Err(e);
             }

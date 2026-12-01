@@ -111,14 +111,20 @@ pub fn preparer(
 ) -> io::Result<()> {
     let config = ou.dossier_dolphin().join("Config");
     fs::create_dir_all(&config)?;
-    fs::write(config.join("Dolphin.ini"), dolphin_ini_avec(session, profil.volume))?;
+    fs::write(
+        config.join("Dolphin.ini"),
+        dolphin_ini_avec(session, profil.volume),
+    )?;
     fs::write(config.join("GFX.ini"), gfx_ini(profil))?;
     fs::write(config.join("Hotkeys.ini"), hotkeys_ini())?;
     let mapping = profil
         .mapping
         .clone()
         .unwrap_or_else(|| Mapping::par_defaut(console));
-    fs::write(config.join("GCPadNew.ini"), mapping.gcpad_dolphin_avec(console, profil.vibration))?;
+    fs::write(
+        config.join("GCPadNew.ini"),
+        mapping.gcpad_dolphin_avec(console, profil.vibration),
+    )?;
     if console == Console::Wii {
         fs::write(config.join("WiimoteNew.ini"), wiimote_ini(profil))?;
     }

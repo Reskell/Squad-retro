@@ -12,14 +12,19 @@ use squad_retro::{Console, Emplacements};
 use std::io::Read;
 
 fn main() {
-    let chemin = std::env::args().nth(1).unwrap_or_else(|| "manifestes/versions-beta.json".into());
-    let validees = Validees::lire(&std::fs::read_to_string(&chemin).expect("manifeste introuvable")).expect("manifeste illisible");
+    let chemin = std::env::args()
+        .nth(1)
+        .unwrap_or_else(|| "manifestes/versions-beta.json".into());
+    let validees =
+        Validees::lire(&std::fs::read_to_string(&chemin).expect("manifeste introuvable"))
+            .expect("manifeste illisible");
     let dossier = std::env::temp_dir().join("squad-retro-verification");
     let _ = std::fs::remove_dir_all(&dossier);
     let ou = Emplacements::geres(&dossier);
     let mut echecs = 0;
     for action in validees.a_faire(&Installees::new()) {
-        let (Action::Installer { nom, composant } | Action::MettreAJour { nom, composant, .. }) = action;
+        let (Action::Installer { nom, composant } | Action::MettreAJour { nom, composant, .. }) =
+            action;
         let mut octets = Vec::new();
         match ureq::get(&composant.url).call() {
             Ok(r) => {
@@ -40,11 +45,21 @@ fn main() {
         }
     }
     for c in Console::TOUTES {
-        let m: Vec<Manque> = manques(c, &ou).into_iter().filter(|m| *m != Manque::Bios).collect();
+        let m: Vec<Manque> = manques(c, &ou)
+            .into_iter()
+            .filter(|m| *m != Manque::Bios)
+            .collect();
         if m.is_empty() {
             println!("PRÊTE {}", c.nom());
         } else {
-            println!("ÉCHEC {} : {}", c.nom(), m.iter().map(|x| x.message(c)).collect::<Vec<_>>().join(" / "));
+            println!(
+                "ÉCHEC {} : {}",
+                c.nom(),
+                m.iter()
+                    .map(|x| x.message(c))
+                    .collect::<Vec<_>>()
+                    .join(" / ")
+            );
             echecs += 1;
         }
     }

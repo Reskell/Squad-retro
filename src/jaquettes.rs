@@ -137,15 +137,27 @@ mod tests {
     #[test]
     fn noms_et_adresses() {
         assert_eq!(nom_sans_extension("Zelda (USA).nkit.iso"), "Zelda (USA)");
-        assert_eq!(nom_sans_extension("Mario Party 6 (USA).rvz"), "Mario Party 6 (USA)");
-        assert_eq!(nom_sans_extension("Super Mario Bros. (World)"), "Super Mario Bros. (World)");
+        assert_eq!(
+            nom_sans_extension("Mario Party 6 (USA).rvz"),
+            "Mario Party 6 (USA)"
+        );
+        assert_eq!(
+            nom_sans_extension("Super Mario Bros. (World)"),
+            "Super Mario Bros. (World)"
+        );
         assert_eq!(
             url_libretro(Console::Nes, "Super Mario Bros. (World).nes"),
             "https://thumbnails.libretro.com/Nintendo%20-%20Nintendo%20Entertainment%20System/Named_Boxarts/Super%20Mario%20Bros.%20%28World%29.png"
         );
         assert!(url_libretro(Console::Snes, "A: B?.sfc").contains("A_%20B_.png"));
-        assert_eq!(url_gametdb("GP6E01"), "https://art.gametdb.com/wii/cover/US/GP6E01.png");
-        assert_eq!(url_gametdb("GP6P01"), "https://art.gametdb.com/wii/cover/EN/GP6P01.png");
+        assert_eq!(
+            url_gametdb("GP6E01"),
+            "https://art.gametdb.com/wii/cover/US/GP6E01.png"
+        );
+        assert_eq!(
+            url_gametdb("GP6P01"),
+            "https://art.gametdb.com/wii/cover/EN/GP6P01.png"
+        );
     }
 
     #[test]
@@ -156,7 +168,10 @@ mod tests {
         d[..6].copy_from_slice(b"GP6E01");
         File::create(&iso).unwrap().write_all(&d).unwrap();
         assert_eq!(id_disque(&iso).as_deref(), Some("GP6E01"));
-        assert_eq!(jaquette(Console::Gamecube, &iso, "x"), "https://art.gametdb.com/wii/cover/US/GP6E01.png");
+        assert_eq!(
+            jaquette(Console::Gamecube, &iso, "x"),
+            "https://art.gametdb.com/wii/cover/US/GP6E01.png"
+        );
 
         let rvz = dir.path().join("b.rvz");
         let mut d = vec![0u8; 0x100];
@@ -168,6 +183,8 @@ mod tests {
         let rien = dir.path().join("c.iso");
         File::create(&rien).unwrap().write_all(&[0u8; 16]).unwrap();
         assert_eq!(id_disque(&rien), None);
-        assert!(jaquette(Console::Gamecube, &rien, "Jeu (USA).iso").contains("thumbnails.libretro.com"));
+        assert!(
+            jaquette(Console::Gamecube, &rien, "Jeu (USA).iso").contains("thumbnails.libretro.com")
+        );
     }
 }

@@ -19,7 +19,9 @@ fn fichiers(racine: &Path) -> Vec<PathBuf> {
     let mut l = Vec::new();
     let mut pile = vec![racine.to_path_buf()];
     while let Some(d) = pile.pop() {
-        let Ok(entrees) = fs::read_dir(&d) else { continue };
+        let Ok(entrees) = fs::read_dir(&d) else {
+            continue;
+        };
         for e in entrees.flatten() {
             let p = e.path();
             match e.file_type() {
@@ -55,6 +57,37 @@ fn copier(de: &Path, vers: &Path) -> io::Result<()> {
     fs::rename(&tmp, vers)
 }
 
+/// Sens unique : copie de `source` vers `destination` chaque fichier absent
+/// ou plus ancien à l'arrivée. Sert aux imports (anciens émulateurs) et à la
+/// sauvegarde voyageuse. Retourne le nombre de fichiers copiés.
+pub fn recevoir(source: &Path, destination: &Path) -> io::Result<usize> {
+    let mut n = 0;
+    for rel in fichiers(source) {
+        if rel.extension().is_some_and(|e| e == "squad-tmp") {
+            continue;
+        }
+        let (a, b) = (source.join(&rel), destination.join(&rel));
+        let plus_recent = match (date(&a), date(&b)) {
+            (Some(_), None) => true,
+            (Some(ta), Some(tb)) => ta
+                .duration_since(tb)
+                .map(|d| d.as_secs() > 2)
+                .unwrap_or(false),
+            _ => false,
+        };
+        if plus_recent {
+            copier(&a, &b)?;
+            n += 1;
+        }
+    }
+    Ok(n)
+}
+
+/// Copie un seul fichier en gardant sa date (pour les imports fichier par fichier).
+pub fn copier_fichier(de: &Path, vers: &Path) -> io::Result<()> {
+    copier(de, vers)
+}
+
 /// Synchronise `local` et `distant` : chaque fichier absent d'un côté y est
 /// copié, chaque fichier plus récent d'un côté remplace l'autre (à deux
 /// secondes près : certains partages arrondissent les dates).
@@ -85,7 +118,11 @@ pub fn synchroniser(local: &Path, distant: &Path) -> io::Result<Bilan> {
                 bilan.recus += 1;
             }
             (Some(ta), Some(tb)) => {
-                let ecart = |x: SystemTime, y: SystemTime| x.duration_since(y).map(|d| d.as_secs() > 2).unwrap_or(false);
+                let ecart = |x: SystemTime, y: SystemTime| {
+                    x.duration_since(y)
+                        .map(|d| d.as_secs() > 2)
+                        .unwrap_or(false)
+                };
                 if ecart(ta, tb) {
                     copier(&a, &b)?;
                     bilan.envoyes += 1;
@@ -107,7 +144,8 @@ mod tests {
 
     fn vieillir(p: &Path, secondes: u64) {
         let f = fs::File::options().write(true).open(p).unwrap();
-        f.set_modified(SystemTime::now() - Duration::from_secs(secondes)).unwrap();
+        f.set_modified(SystemTime::now() - Duration::from_secs(secondes))
+            .unwrap();
     }
 
     #[test]
@@ -119,7 +157,13 @@ mod tests {
         fs::write(pc.join("snes/smw.srm"), "pc").unwrap();
         fs::write(nas.join("gc/mp6.gci"), "nas").unwrap();
         let b = synchroniser(&pc, &nas).unwrap();
-        assert_eq!(b, Bilan { envoyes: 1, recus: 1 });
+        assert_eq!(
+            b,
+            Bilan {
+                envoyes: 1,
+                recus: 1
+            }
+        );
         assert_eq!(fs::read_to_string(nas.join("snes/smw.srm")).unwrap(), "pc");
         assert_eq!(fs::read_to_string(pc.join("gc/mp6.gci")).unwrap(), "nas");
         // Rien n'a changé : rien ne bouge.
@@ -127,7 +171,16 @@ mod tests {
         // L'autre PC a joué plus tard : sa version revient ici.
         fs::write(nas.join("snes/smw.srm"), "autre pc").unwrap();
         vieillir(&pc.join("snes/smw.srm"), 3600);
-        assert_eq!(synchroniser(&pc, &nas).unwrap(), Bilan { envoyes: 0, recus: 1 });
-        assert_eq!(fs::read_to_string(pc.join("snes/smw.srm")).unwrap(), "autre pc");
+        assert_eq!(
+            synchroniser(&pc, &nas).unwrap(),
+            Bilan {
+                envoyes: 0,
+                recus: 1
+            }
+        );
+        assert_eq!(
+            fs::read_to_string(pc.join("snes/smw.srm")).unwrap(),
+            "autre pc"
+        );
     }
 }

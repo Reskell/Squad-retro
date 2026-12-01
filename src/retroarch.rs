@@ -119,7 +119,10 @@ pub fn config(
         let db = 20.0 * (profil.volume.min(100) as f32 / 100.0).log10();
         l.push(format!(r#"audio_volume = "{db:.1}""#));
     }
-    l.push(format!(r#"input_rumble_gain = "{}""#, if profil.vibration { 100 } else { 0 }));
+    l.push(format!(
+        r#"input_rumble_gain = "{}""#,
+        if profil.vibration { 100 } else { 0 }
+    ));
     l.push(r#"input_toggle_fast_forward = "space""#.into());
     l.push(r#"fastforward_ratio = "3.0""#.into());
     // Run-ahead : une image d'avance, avec une 2e instance pour ne pas
