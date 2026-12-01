@@ -50,6 +50,9 @@ pub struct Session {
     /// Le port manette choisi dans le salon (1 = joueur 1).
     #[serde(default)]
     pub port_manette: Option<u8>,
+    /// Rejoindre pour regarder seulement.
+    #[serde(default)]
+    pub spectateur: bool,
 }
 
 impl Session {
@@ -89,6 +92,9 @@ impl Session {
         }
         if let Some(m) = &self.mot_de_passe {
             l.push(format!(r#"netplay_password = "{}""#, echapper(m)));
+        }
+        if let (Role::Rejoindre { .. }, true) = (&self.role, self.spectateur) {
+            l.push(r#"netplay_start_as_spectator = "true""#.into());
         }
         // Un invité demande le port manette choisi dans le salon.
         if let (Role::Rejoindre { .. }, Some(p)) = (&self.role, self.port_manette) {
@@ -142,6 +148,10 @@ pub struct Place {
     /// Son port manette (1 = joueur 1), attribué à l'entrée, échangeable.
     #[serde(default)]
     pub port: Option<u8>,
+    /// Vrai pour un spectateur : il regarde sans manette, ne compte pas
+    /// dans les places et n'a pas à se dire prêt.
+    #[serde(default)]
+    pub spectateur: bool,
 }
 
 /// Un message du chat de la room.
@@ -249,6 +259,9 @@ impl Room {
         let Some(i) = self.places.iter().position(|p| p.pseudo == pseudo) else {
             return Err("Tu n'es pas dans la room.".into());
         };
+        if self.places[i].spectateur {
+            return Err("Un spectateur n'a pas de manette.".into());
+        }
         let ancien = self.places[i].port;
         if let Some(autre) = self.places.iter_mut().find(|p| p.port == Some(port)) {
             autre.port = ancien;
@@ -292,7 +305,15 @@ impl Room {
         if self.places.iter().any(|p| p.pseudo == joueur.pseudo) {
             return Err(format!("{} est déjà dans la room.", joueur.pseudo));
         }
-        if self.places.len() >= self.max {
+        let joueurs = self.places.iter().filter(|p| !p.spectateur).count();
+        if joueur.spectateur {
+            if !matches!(self.console.moteur(), crate::consoles::Moteur::Retroarch { .. }) {
+                return Err(format!("Le mode spectateur n'existe pas encore pour la {}.", self.console.nom()));
+            }
+            if self.places.len() - joueurs >= 8 {
+                return Err("Il y a déjà 8 spectateurs.".into());
+            }
+        } else if joueurs >= self.max {
             return Err("La room est complète.".into());
         }
         if self.exclus.contains(&joueur.pseudo.to_lowercase()) {
@@ -304,7 +325,7 @@ impl Room {
             .iter()
             .filter(|r| !self.places.iter().any(|p| p.pseudo.eq_ignore_ascii_case(r)))
             .count();
-        if !reserve && self.max - self.places.len() <= gardees {
+        if !reserve && !joueur.spectateur && self.max - joueurs <= gardees {
             return Err("Les places restantes sont réservées à des potes de l'hôte.".into());
         }
         if joueur.sha1 != self.sha1 {
@@ -325,7 +346,7 @@ impl Room {
                 ));
             }
         }
-        let port = self.port_libre();
+        let port = if joueur.spectateur { None } else { self.port_libre() };
         self.places.push(Place { port, ..joueur });
         Ok(())
     }
@@ -339,7 +360,7 @@ impl Room {
 
     /// Coche ou décoche « Prêt ». Annule le compte à rebours si quelqu'un se décoche.
     pub fn basculer_pret(&mut self, pseudo: &str) -> bool {
-        let Some(p) = self.places.iter_mut().find(|p| p.pseudo == pseudo) else {
+        let Some(p) = self.places.iter_mut().find(|p| p.pseudo == pseudo && !p.spectateur) else {
             return false;
         };
         p.pret = !p.pret;
@@ -353,7 +374,8 @@ impl Room {
     }
 
     pub fn tous_prets(&self) -> bool {
-        self.places.len() >= 2 && self.places.iter().all(|p| p.pret)
+        let joueurs: Vec<&Place> = self.places.iter().filter(|p| !p.spectateur).collect();
+        joueurs.len() >= 2 && joueurs.iter().all(|p| p.pret)
     }
 
     /// L'hôte lance le compte à rebours, si tout le monde est prêt.
@@ -493,6 +515,7 @@ mod tests {
             sha1: sha1.into(),
             avatar: None,
             port: None,
+            spectateur: false,
         }
     }
 
@@ -556,6 +579,7 @@ mod tests {
             mot_de_passe: Some("x\"y".into()),
             relais: Some("madrid".into()),
             port_manette: None,
+            spectateur: false,
         };
         assert_eq!(
             s.arguments_retroarch()[..2],
@@ -581,7 +605,7 @@ mod tests_salon {
     use super::*;
 
     fn joueur(p: &str) -> Place {
-        Place { pseudo: p.into(), pret: false, versions: Installees::new(), sha1: "s".into(), avatar: None, port: None }
+        Place { pseudo: p.into(), pret: false, versions: Installees::new(), sha1: "s".into(), avatar: None, port: None, spectateur: false }
     }
 
     #[test]
@@ -615,6 +639,25 @@ mod tests_salon {
     }
 
     #[test]
+    fn spectateurs() {
+        let mut r = Room::nouvelle("r", Console::Snes, "Super Mario World", joueur("Swift"), 2, false);
+        r.rejoindre(joueur("Bront")).unwrap();
+        let mut vesper = joueur("Vesper");
+        vesper.spectateur = true;
+        r.rejoindre(vesper).unwrap();
+        assert_eq!(r.places[2].port, None);
+        assert!(!r.basculer_pret("Vesper"));
+        assert!(r.choisir_port("Vesper", 1).is_err());
+        r.basculer_pret("Swift");
+        r.basculer_pret("Bront");
+        assert!(r.tous_prets());
+        let mut gc = Room::nouvelle("g", Console::Gamecube, "MP6", joueur("Swift"), 4, false);
+        let mut s = joueur("Tibo");
+        s.spectateur = true;
+        assert!(gc.rejoindre(s).unwrap_err().contains("spectateur"));
+    }
+
+    #[test]
     fn port_demande_par_l_invite() {
         let s = Session {
             role: Role::Rejoindre { adresse: "1.2.3.4".into(), port: 55435 },
@@ -622,6 +665,7 @@ mod tests_salon {
             mot_de_passe: None,
             relais: None,
             port_manette: Some(2),
+            spectateur: false,
         };
         assert!(s.config_retroarch().iter().any(|l| l == r#"netplay_request_device_p2 = "true""#));
     }

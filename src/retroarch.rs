@@ -253,6 +253,7 @@ mod tests {
             mot_de_passe: None,
             relais: None,
             port_manette: None,
+            spectateur: false,
         };
         preparer(Console::Snes, &ou, &profil, Some(&session)).unwrap();
         let cfg = fs::read_to_string(chemin_config(&ou.configs(), Console::Snes)).unwrap();

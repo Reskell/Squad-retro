@@ -50,6 +50,8 @@ pub mod region;
 pub mod retroarch;
 pub mod room_reseau;
 pub mod sauvegarde;
+pub mod succes;
+pub mod synchro;
 pub mod triches;
 pub mod versions;
 

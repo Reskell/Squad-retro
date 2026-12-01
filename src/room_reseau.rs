@@ -340,6 +340,7 @@ mod tests {
             sha1: "aaa".into(),
             avatar: None,
             port: None,
+            spectateur: false,
         }
     }
 
