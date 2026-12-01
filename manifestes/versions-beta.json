@@ -1,5 +1,5 @@
 {
-  "revision": 7,
+  "revision": 8,
   "composants": {
     "retroarch": {
       "version": "1.21.0",
@@ -13,68 +13,68 @@
     },
     "core:mesen": {
       "version": "20261201",
-      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r7/mesen_libretro.dll.zip",
-      "sha256": "e021d5dc733fa4fafbedfb5ffcc111c36eae35c0c274c132b42c43151aa126ce"
+      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r8/mesen_libretro.dll.zip",
+      "sha256": "23b1b1a4696eda1358f2b33d6ab584ebdeb66027114349ce8f3bb50a3b70cdf9"
     },
     "core:snes9x": {
       "version": "20261201",
-      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r7/snes9x_libretro.dll.zip",
-      "sha256": "238363c640d2eca8179c68322ec1a68fe49783189faed12e9138ec024134cb4f"
+      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r8/snes9x_libretro.dll.zip",
+      "sha256": "d23f1d6f05c61cdc358327b2410d267465a1144f51fee9ad899887fd44182b6b"
     },
     "core:mupen64plus_next": {
       "version": "20261201",
-      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r7/mupen64plus_next_libretro.dll.zip",
-      "sha256": "deb8c11170491a6c7ff95c6ac4e126dea9cbf3b25b3fdd13df622796c12dab28"
+      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r8/mupen64plus_next_libretro.dll.zip",
+      "sha256": "169fcd889e248b613cedbcc323e15afd420c237a51ed7dd5616de5ca1ad57270"
     },
     "core:swanstation": {
       "version": "20261201",
-      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r7/swanstation_libretro.dll.zip",
-      "sha256": "6aef02d8dbff5b364e46d39616963175535d3d165f29b82e52169785885333b5"
+      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r8/swanstation_libretro.dll.zip",
+      "sha256": "cf58071dbbf4c5f460b4dd2fdef23a8eb17be5d71d90a4cbf363f52804f55ca5"
     },
     "core:gambatte": {
       "version": "20261201",
-      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r7/gambatte_libretro.dll.zip",
-      "sha256": "9bbc49cd103d7a5651b74a1cf2886f04e665278a68e1bc9178b22635973875c7"
+      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r8/gambatte_libretro.dll.zip",
+      "sha256": "e6eff282867326f612459fcf9bf05020273fa18de63a728a3b2e0f796392e4ab"
     },
     "core:mgba": {
       "version": "20261201",
-      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r7/mgba_libretro.dll.zip",
-      "sha256": "a6948c0f3e55c9ef71de68de13b594ad2a84dc235aebe43ff3c2c6a619648852"
+      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r8/mgba_libretro.dll.zip",
+      "sha256": "2d7ecfd960ec5d16c949b14f3371dcf7931f66203464783adf245c5bcd3af90f"
     },
     "core:genesis_plus_gx": {
       "version": "20261201",
-      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r7/genesis_plus_gx_libretro.dll.zip",
-      "sha256": "cc52f87d9c750f1ff3d0dec27e7a8770cc5db3253b24cba34ee3279ee1a88d7a"
+      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r8/genesis_plus_gx_libretro.dll.zip",
+      "sha256": "d8943b0a8dcda33669ce55000349d3314d994cf6ee0af04550552111cd2d1465"
     },
     "core:mednafen_pce_fast": {
       "version": "20261201",
-      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r7/mednafen_pce_fast_libretro.dll.zip",
-      "sha256": "99a8524a4627b33f930cad03b7e52fc5a4277342a8a27b413f0336ae1360fc8a"
+      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r8/mednafen_pce_fast_libretro.dll.zip",
+      "sha256": "702b349fb2cb731c12616d8285234ba1fd3d23c1f8c782c60f0089cede51ff4e"
     },
     "core:mednafen_saturn": {
       "version": "20261201",
-      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r7/mednafen_saturn_libretro.dll.zip",
-      "sha256": "cfa9f0e1d48a110d74cff3b1cd78653b125361d98491aad675837481b8f074e6"
+      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r8/mednafen_saturn_libretro.dll.zip",
+      "sha256": "83c4547ea14d3ad41cba4c4a21843eab63e17317612e6dcf68c4e20df27d0a70"
     },
     "core:flycast": {
       "version": "20261201",
-      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r7/flycast_libretro.dll.zip",
-      "sha256": "b6e65adff66b097ae30cd03c20a510dda7035b60e60bfc69329a89d62cd13eef"
+      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r8/flycast_libretro.dll.zip",
+      "sha256": "17eb83548ac6f968975bd4e82daeb44d1fe451a759bd76f570bff6342e243922"
     },
     "core:ppsspp": {
       "version": "20261201",
-      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r7/ppsspp_libretro.dll.zip",
-      "sha256": "b9cd2f45b1ddbe38a65bc4be84b9aa03ad78e1513d6b21b5b74f671033d355ac"
+      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r8/ppsspp_libretro.dll.zip",
+      "sha256": "3b4440ff76ef20f27571787e9bf7f427db627e893082c196f61c198789ab13ab"
     },
     "core:pcsx2": {
       "version": "20261201",
-      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r7/pcsx2_libretro.dll.zip",
+      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r8/pcsx2_libretro.dll.zip",
       "sha256": "7bc9645098eb01df63d3909ce18465b893569d3d4a3ec9c18842466b50301831"
     },
     "core:fbneo": {
       "version": "20261201",
-      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r7/fbneo_libretro.dll.zip",
-      "sha256": "932072fe62752172de48fd3f4384c16e719361b2a9d797bc09779c8d81f794ea"
+      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r8/fbneo_libretro.dll.zip",
+      "sha256": "046a84ae88106fc379452f7e995d06c3e69bd42845afcf7ac14638e01ff835d9"
     },
     "dolphin": {
       "version": "2509",
@@ -105,6 +105,11 @@
       "version": "6.2.0",
       "url": "https://github.com/moonlight-stream/moonlight-qt/releases/download/v6.2.0/MoonlightPortable-x64-6.2.0.zip",
       "sha256": "6f91d268b41ed5ca8066d9d7578dc403b8db190991ff48f00b1700465f8f7ebf"
+    },
+    "nextendo": {
+      "version": "20261201",
+      "url": "https://github.com/Reskell/Squad-retro/releases/download/composants-r8/Nextendo-1.10.7-win-x64.zip",
+      "sha256": "d3ce900d7124e87dc0495982248387e6bd12f22bb84cf449db5e8e4433cf9a52"
     }
   }
 }
