@@ -39,11 +39,6 @@
       "url": "https://buildbot.libretro.com/nightly/windows/x86_64/latest/mgba_libretro.dll.zip",
       "miroir": true
     },
-    "core:melondsds": {
-      "version": "nightly",
-      "url": "https://buildbot.libretro.com/nightly/windows/x86_64/latest/melondsds_libretro.dll.zip",
-      "miroir": true
-    },
     "core:genesis_plus_gx": {
       "version": "nightly",
       "url": "https://buildbot.libretro.com/nightly/windows/x86_64/latest/genesis_plus_gx_libretro.dll.zip",
@@ -82,6 +77,14 @@
     "dolphin": {
       "version": "2509",
       "url": "https://dl.dolphin-emu.org/releases/2509/dolphin-2509-x64.7z"
+    },
+    "cemu": {
+      "version": "2.6",
+      "url": "https://github.com/cemu-project/Cemu/releases/download/v2.6/cemu-2.6-windows-x64.zip"
+    },
+    "melonds": {
+      "version": "1.1",
+      "url": "https://github.com/melonDS-emu/melonDS/releases/download/1.1/melonDS-1.1-windows-x86_64.zip"
     }
   }
 }

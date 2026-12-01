@@ -118,7 +118,6 @@ pub fn nom_core_retroarch(console: Console) -> &'static str {
         Console::Ps1 => "SwanStation",
         Console::Gb => "Gambatte",
         Console::Gba => "mGBA",
-        Console::Nds => "melonDS DS",
         Console::Mastersystem | Console::Megadrive => "Genesis Plus GX",
         Console::Pcengine => "Beetle PCE Fast",
         Console::Saturn => "Beetle Saturn",
@@ -126,7 +125,7 @@ pub fn nom_core_retroarch(console: Console) -> &'static str {
         Console::Psp => "PPSSPP",
         Console::Ps2 => "LRPS2",
         Console::Arcade => "FinalBurn Neo",
-        Console::Gamecube | Console::Wii => "",
+        Console::Gamecube | Console::Wii | Console::WiiU | Console::Nds => "",
     }
 }
 

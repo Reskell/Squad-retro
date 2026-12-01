@@ -8,6 +8,7 @@
 //! Le moteur prépare la commande sans la lancer : l'app la lance et suit le
 //! processus, comme pour les jeux Steam.
 
+use crate::autonomes;
 use crate::consoles::{Console, Moteur};
 use crate::emplacements::Emplacements;
 use crate::netplay::Session;
@@ -47,6 +48,8 @@ pub enum Manque {
     Retroarch,
     Core { core: String },
     Dolphin,
+    Cemu,
+    MelonDs,
     Bios,
 }
 
@@ -59,6 +62,8 @@ impl Manque {
                 console.nom()
             ),
             Manque::Dolphin => "Dolphin (GameCube et Wii) n'est pas encore installé : lance l'installation des émulateurs.".into(),
+            Manque::Cemu => "Cemu (Wii U) n'est pas encore installé : lance l'installation des émulateurs.".into(),
+            Manque::MelonDs => "melonDS (DS) n'est pas encore installé : lance l'installation des émulateurs.".into(),
             Manque::Bios => console.aide_bios().into(),
         }
     }
@@ -86,6 +91,16 @@ pub fn manques(console: Console, ou: &Emplacements) -> Vec<Manque> {
                 m.push(Manque::Dolphin);
             }
         }
+        Moteur::Cemu => {
+            if !ou.cemu.is_file() {
+                m.push(Manque::Cemu);
+            }
+        }
+        Moteur::MelonDs => {
+            if !ou.melonds.is_file() {
+                m.push(Manque::MelonDs);
+            }
+        }
     }
     if console.demande_un_bios() && retroarch::bios_de(console, ou).is_none() {
         m.push(Manque::Bios);
@@ -111,6 +126,11 @@ pub fn preparer(
     match console.moteur() {
         Moteur::Retroarch { .. } => retroarch::preparer(console, ou, profil, session),
         Moteur::Dolphin => dolphin::preparer(console, ou, profil, session),
+        Moteur::Cemu => autonomes::preparer_cemu(ou, profil),
+        Moteur::MelonDs => {
+            let mapping = profil.mapping.clone().unwrap_or_else(|| crate::manettes::Mapping::par_defaut(console));
+            autonomes::preparer_melonds(ou, &mapping, profil)
+        }
     }
 }
 
@@ -129,6 +149,14 @@ pub fn commande(
         Moteur::Dolphin => Commande {
             programme: ou.dolphin.clone(),
             arguments: dolphin::arguments(rom, ou, session),
+        },
+        Moteur::Cemu => Commande {
+            programme: ou.cemu.clone(),
+            arguments: autonomes::arguments_cemu(rom),
+        },
+        Moteur::MelonDs => Commande {
+            programme: ou.melonds.clone(),
+            arguments: autonomes::arguments_melonds(rom),
         },
     }
 }

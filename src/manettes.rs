@@ -258,7 +258,7 @@ pub fn boutons(console: Console) -> &'static [BoutonConsole] {
         // Les autres reprennent la manette la plus proche : le moteur
         // RetroArch parle partout le même « RetroPad ».
         Console::Gb | Console::Mastersystem | Console::Pcengine => NES,
-        Console::Gba | Console::Nds | Console::Megadrive | Console::Saturn | Console::Arcade => SNES,
+        Console::Gba | Console::Nds | Console::WiiU | Console::Megadrive | Console::Saturn | Console::Arcade => SNES,
         Console::Dreamcast | Console::Psp | Console::Ps2 => PS1,
     }
 }
@@ -378,6 +378,11 @@ pub enum Etape {
 
 /// Les étapes de l'assistant pour une console : seulement celles utiles.
 pub fn etapes(console: Console) -> Vec<Etape> {
+    // Cemu garde sa propre configuration de manette : on ne propose que la
+    // détection et la partie test.
+    if console == Console::WiiU {
+        return vec![Etape::Manette, Etape::PartieTest];
+    }
     let mut e = vec![
         Etape::Manette,
         Etape::Test {

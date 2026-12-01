@@ -195,6 +195,8 @@ pub fn composants_requis(console: Console) -> Vec<String> {
             vec!["retroarch".into(), format!("core:{core}")]
         }
         crate::consoles::Moteur::Dolphin => vec!["dolphin".into()],
+        crate::consoles::Moteur::Cemu => vec!["cemu".into()],
+        crate::consoles::Moteur::MelonDs => vec!["melonds".into()],
     }
 }
 

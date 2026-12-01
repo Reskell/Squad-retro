@@ -44,6 +44,16 @@ pub fn cible(nom: &str, ou: &Emplacements) -> Option<Cible> {
             dossier: emulateurs.join("dolphin"),
             garder: vec![],
         }),
+        // Le dossier « portable » garde réglages, sauvegardes et caches de Cemu ;
+        // keys.txt et graphicPacks viennent de la personne.
+        "cemu" => Some(Cible::Dossier {
+            dossier: emulateurs.join("cemu"),
+            garder: vec!["portable", "keys.txt", "graphicPacks"],
+        }),
+        "melonds" => Some(Cible::Dossier {
+            dossier: emulateurs.join("melonds"),
+            garder: vec!["melonDS.toml"],
+        }),
         "shaders" => Some(Cible::Dossier {
             dossier: emulateurs.join("retroarch").join("shaders"),
             garder: vec![],

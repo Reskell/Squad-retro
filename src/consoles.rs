@@ -29,6 +29,7 @@ pub enum Console {
     Psp,
     Ps2,
     Arcade,
+    WiiU,
 }
 
 /// Ce qui fait tourner une console.
@@ -39,11 +40,15 @@ pub enum Moteur {
     Retroarch { core: &'static str },
     /// Dolphin, pour la GameCube et la Wii.
     Dolphin,
+    /// Cemu, pour la Wii U.
+    Cemu,
+    /// melonDS, pour la DS (multijoueur local entre fenêtres et en réseau local).
+    MelonDs,
 }
 
 impl Console {
     /// Toutes les consoles, dans l'ordre d'affichage.
-    pub const TOUTES: [Console; 17] = [
+    pub const TOUTES: [Console; 18] = [
         Console::Nes,
         Console::Snes,
         Console::N64,
@@ -61,6 +66,7 @@ impl Console {
         Console::Psp,
         Console::Ps2,
         Console::Arcade,
+        Console::WiiU,
     ];
 
     /// Le nom affiché.
@@ -83,6 +89,7 @@ impl Console {
             Console::Psp => "PSP",
             Console::Ps2 => "PlayStation 2",
             Console::Arcade => "Arcade",
+            Console::WiiU => "Wii U",
         }
     }
 
@@ -106,6 +113,7 @@ impl Console {
             Console::Psp => "psp",
             Console::Ps2 => "ps2",
             Console::Arcade => "arcade",
+            Console::WiiU => "wiiu",
         }
     }
 
@@ -129,6 +137,8 @@ impl Console {
             Console::Psp => &["iso", "cso", "chd"],
             Console::Ps2 => &["iso", "chd"],
             Console::Arcade => &["zip"],
+            // Formats déchiffrés (wua, rpx) ou images de disque (wud, wux, avec keys.txt).
+            Console::WiiU => &["wua", "wud", "wux", "rpx"],
         }
     }
 
@@ -146,7 +156,8 @@ impl Console {
             Console::Gamecube | Console::Wii => Moteur::Dolphin,
             Console::Gb => Moteur::Retroarch { core: "gambatte" },
             Console::Gba => Moteur::Retroarch { core: "mgba" },
-            Console::Nds => Moteur::Retroarch { core: "melondsds" },
+            Console::Nds => Moteur::MelonDs,
+            Console::WiiU => Moteur::Cemu,
             Console::Mastersystem | Console::Megadrive => Moteur::Retroarch {
                 core: "genesis_plus_gx",
             },

@@ -28,6 +28,7 @@ fn systeme_libretro(console: Console) -> &'static str {
         Console::Psp => "Sony - PlayStation Portable",
         Console::Ps2 => "Sony - PlayStation 2",
         Console::Arcade => "FBNeo - Arcade Games",
+        Console::WiiU => "Nintendo - Wii U",
     }
 }
 

@@ -25,6 +25,10 @@ pub struct Emplacements {
     pub cores: PathBuf,
     /// L'exécutable Dolphin.
     pub dolphin: PathBuf,
+    /// L'exécutable Cemu (Wii U).
+    pub cemu: PathBuf,
+    /// L'exécutable melonDS (DS).
+    pub melonds: PathBuf,
     /// Le dossier des données de SQUAD//RETRO.
     pub donnees: PathBuf,
 }
@@ -49,6 +53,8 @@ impl Emplacements {
             } else {
                 "dolphin-emu"
             }),
+            cemu: emulateurs.join("cemu").join(if cfg!(windows) { "Cemu.exe" } else { "Cemu" }),
+            melonds: emulateurs.join("melonds").join(if cfg!(windows) { "melonDS.exe" } else { "melonDS" }),
             donnees: donnees.to_path_buf(),
         }
     }

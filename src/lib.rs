@@ -28,6 +28,7 @@
 //! - `jaquettes` : l'adresse de la jaquette de chaque jeu ;
 //! - `triches` : codes de triche et menu d'options des mods.
 
+pub mod autonomes;
 pub mod avatar;
 pub mod bibliotheque;
 pub mod catalogue;
