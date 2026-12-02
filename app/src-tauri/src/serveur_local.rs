@@ -169,12 +169,12 @@ mod pads {
         loop {
             match reception.recv_timeout(Duration::from_millis(500)) {
                 Ok((joueur, e)) => {
-                    if !manettes.contains_key(&joueur) {
+                    if let std::collections::hash_map::Entry::Vacant(place) = manettes.entry(joueur) {
                         let mut m = Xbox360Wired::new(client.clone(), TargetId::XBOX360_WIRED);
                         if m.plugin().is_err() || m.wait_ready().is_err() {
                             continue;
                         }
-                        manettes.insert(joueur, (m, Instant::now()));
+                        place.insert((m, Instant::now()));
                     }
                     if let Some((m, vu)) = manettes.get_mut(&joueur) {
                         *vu = Instant::now();
