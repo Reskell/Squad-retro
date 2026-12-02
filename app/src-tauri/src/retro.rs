@@ -238,6 +238,15 @@ pub struct Stats {
     pub favoris: usize,
 }
 
+/// Une partie de l'historique, telle que la page la voit.
+#[derive(Serialize, Clone, Debug)]
+pub struct PartieVisible {
+    pub console: Console,
+    pub titre: String,
+    pub debut_ms: u64,
+    pub duree_s: u64,
+}
+
 #[derive(Serialize, Clone)]
 pub struct ConsoleVisible {
     pub console: Console,
@@ -296,6 +305,8 @@ pub struct Retro {
     room_ouverte: Mutex<Option<(String, Room)>>,
     /// Les potes de la bande en ligne, d'après le site.
     squad: Mutex<Vec<PoteEnLigne>>,
+    /// Le prochain lancement démarre sur ce point de reprise (RetroArch).
+    entree_suivante: Mutex<Option<u8>>,
 }
 
 fn cle_jeu(console: Console, titre: &str) -> String {
@@ -375,6 +386,7 @@ impl Retro {
             en_cours: Mutex::new(None),
             room_ouverte: Mutex::new(None),
             squad: Mutex::new(Vec::new()),
+            entree_suivante: Mutex::new(None),
         }
     }
 
@@ -703,7 +715,13 @@ impl Retro {
             .map_err(|e| format!("Impossible d'écrire les codes de {titre} : {e}"))?;
         self.ecrire_retroachievements(console)
             .map_err(|e| format!("Impossible d'écrire la config RetroAchievements : {e}"))?;
-        let commande = lancement::commande(console, &variante.chemin, &ou, session.as_ref());
+        let mut commande = lancement::commande(console, &variante.chemin, &ou, session.as_ref());
+        // « Reprendre ici » depuis la galerie des points de reprise.
+        if let Some(n) = self.entree_suivante.lock().unwrap().take() {
+            if squad_retro::reprises::possible(console) && session.is_none() {
+                commande.arguments.extend(squad_retro::reprises::arguments(n));
+            }
+        }
         let mut enfant = commande
             .vers_process()
             .spawn()
@@ -1072,6 +1090,39 @@ impl Retro {
     }
 
     /// Le bilan du profil actif.
+    /// Les points de reprise d'un jeu (RetroArch), du plus récent au plus ancien.
+    pub fn points_de_reprise(&self, chemin: &str) -> Result<Vec<squad_retro::reprises::PointDeReprise>, String> {
+        let (console, _, variante) = self.trouver(chemin)?;
+        if !squad_retro::reprises::possible(console) {
+            return Ok(Vec::new());
+        }
+        let dossier = self.emplacements().sauvegardes().join(console.dossier());
+        Ok(squad_retro::reprises::lister(&dossier, &variante.chemin))
+    }
+
+    /// Lance un jeu sur un emplacement de sauvegarde d'état (0 à 9).
+    pub fn lancer_depuis(self: &Arc<Self>, chemin: &str, emplacement: u8, app: Option<AppHandle>) -> Result<(), String> {
+        *self.entree_suivante.lock().unwrap() = Some(emplacement);
+        let r = self.lancer(chemin, None, app);
+        // Lancement refusé : l'emplacement ne doit pas resservir plus tard.
+        if r.is_err() {
+            *self.entree_suivante.lock().unwrap() = None;
+        }
+        r
+    }
+
+    /// Toutes les parties finies (pour les statistiques et les collections).
+    pub fn historique_visible(&self) -> Vec<PartieVisible> {
+        self.historique
+            .lock()
+            .unwrap()
+            .parties
+            .iter()
+            .filter(|p| p.duree_s > 0)
+            .map(|p| PartieVisible { console: p.console, titre: p.titre.clone(), debut_ms: p.debut_ms, duree_s: p.duree_s })
+            .collect()
+    }
+
     pub fn stats(&self) -> Stats {
         let h = self.historique.lock().unwrap();
         let mut par_console: BTreeMap<Console, u64> = BTreeMap::new();

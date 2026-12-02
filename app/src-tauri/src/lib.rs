@@ -16,6 +16,7 @@ mod retro;
 mod retro_commandes;
 mod serveur_local;
 mod squadlog;
+mod encyclopedie;
 
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 use std::time::Duration;
@@ -144,6 +145,70 @@ fn demarrer_les_mises_a_jour(app: &AppHandle) {
 }
 
 // ----- Les commandes de la page -----
+
+/// Toutes les parties finies (statistiques avancées, collections).
+#[tauri::command]
+fn retro_historique(retro: EtatRetro<'_>) -> Vec<retro::PartieVisible> {
+    retro.historique_visible()
+}
+
+/// Un point de reprise pour la page : la capture est jointe en data: URL.
+#[derive(serde::Serialize)]
+struct PointVisible {
+    emplacement: Option<u8>,
+    quand_ms: u64,
+    image: Option<String>,
+}
+
+#[tauri::command]
+fn retro_points_de_reprise(retro: EtatRetro<'_>, chemin: String) -> Result<Vec<PointVisible>, String> {
+    use base64::Engine;
+    Ok(retro
+        .points_de_reprise(&chemin)?
+        .into_iter()
+        .map(|p| PointVisible {
+            emplacement: p.emplacement,
+            quand_ms: p.quand_ms,
+            image: p
+                .image
+                .and_then(|i| std::fs::read(i).ok())
+                .filter(|o| o.len() < 4_000_000)
+                .map(|o| format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(o))),
+        })
+        .collect())
+}
+
+/// « Reprendre ici » : lance le jeu sur un emplacement de sauvegarde d'état.
+#[tauri::command]
+fn retro_lancer_depuis(app: AppHandle, retro: EtatRetro<'_>, chemin: String, emplacement: u8) -> Result<(), String> {
+    retro.lancer_depuis(&chemin, emplacement, Some(app))
+}
+
+/// La fiche encyclopédique d'un jeu (cherchée en ligne la première fois).
+#[tauri::command]
+async fn retro_encyclopedie(app: AppHandle, console: squad_retro::Console, titre: String) -> Result<Option<encyclopedie::Entree>, String> {
+    let enc = app.state::<std::sync::Arc<encyclopedie::Encyclopedie>>().inner().clone();
+    enc.fiche(console, &titre).await
+}
+
+/// Année et genres des jeux déjà connus (frise, collections).
+#[tauri::command]
+fn retro_encyclopedie_resumes(enc: tauri::State<'_, std::sync::Arc<encyclopedie::Encyclopedie>>) -> std::collections::BTreeMap<String, encyclopedie::Resume> {
+    enc.resumes()
+}
+
+/// Complète en arrière-plan l'encyclopédie de toute la bibliothèque ; la page
+/// reçoit « retro-encyclopedie » ({ fait, total, fini }).
+#[tauri::command]
+fn retro_completer_encyclopedie(app: AppHandle, jeux: Vec<(squad_retro::Console, String)>) {
+    let enc = app.state::<std::sync::Arc<encyclopedie::Encyclopedie>>().inner().clone();
+    std::thread::spawn(move || {
+        let r = enc.completer(jeux, |fait, total| {
+            let _ = app.emit("retro-encyclopedie", serde_json::json!({ "fait": fait, "total": total, "fini": false }));
+        });
+        let _ = app.emit("retro-encyclopedie", serde_json::json!({ "fini": true, "trouves": r.as_ref().ok(), "erreur": r.err() }));
+    });
+}
 
 /// Le branchement à SQUAD//LOG : connecté ou non, en attente du navigateur.
 #[tauri::command]
@@ -289,7 +354,7 @@ fn retro_synchroniser(retro: EtatRetro<'_>) -> Result<squad_retro::synchro::Bila
 #[tauri::command]
 fn retro_ouvrir_lien(app: AppHandle, url: String) -> Result<(), String> {
     use tauri_plugin_opener::OpenerExt;
-    let ok = url.starts_with("https://discord.com/") || url.starts_with("https://discord.gg/") || url.starts_with("discord://") || url.starts_with("https://www.google.com/search?") || url == squadlog::SITE || url.starts_with(&format!("{}/", squadlog::SITE))
+    let ok = url.starts_with("https://discord.com/") || url.starts_with("https://discord.gg/") || url.starts_with("discord://") || url.starts_with("https://www.google.com/search?") || url == squadlog::SITE || url.starts_with(&format!("{}/", squadlog::SITE)) || url.starts_with("https://fr.wikipedia.org/wiki/") || url.starts_with("https://en.wikipedia.org/wiki/")
         || url == "https://github.com/nefarius/ViGEmBus/releases/latest";
     if !ok {
         return Err("Seuls les liens Discord s'ouvrent depuis SQUAD//RETRO.".into());
@@ -573,6 +638,7 @@ pub fn run() {
                 reprendre_anciennes_donnees(d);
             }
             app.manage(std::sync::Arc::new(squadlog::SquadLog::charger(donnees.clone())));
+            app.manage(std::sync::Arc::new(encyclopedie::Encyclopedie::charger(donnees.clone())));
             let retro = std::sync::Arc::new(retro::Retro::charger(donnees));
             app.manage(retro.clone());
             // Le téléphone comme manette et l'overlay OBS.
@@ -613,6 +679,12 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            retro_historique,
+            retro_points_de_reprise,
+            retro_lancer_depuis,
+            retro_encyclopedie,
+            retro_encyclopedie_resumes,
+            retro_completer_encyclopedie,
             retro_log_etat,
             retro_log_connecter,
             retro_log_deconnecter,

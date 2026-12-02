@@ -191,9 +191,14 @@
   .nuance.choisie { border-color:var(--texte); transform:scale(1.15); }
 
   /* Plaza */
-  .plaza { position:relative; height:330px; border-radius:22px; overflow:hidden; border:1px solid var(--bord);
-    background:linear-gradient(color-mix(in srgb, var(--accent) 30%, #10142a), color-mix(in srgb, var(--accent) 10%, var(--fond)) 70%); }
-  .plaza .sol { position:absolute; inset:auto 0 0 0; height:92px; background:linear-gradient(color-mix(in srgb, var(--accent) 22%, var(--carte2)), var(--carte)); border-top:2px solid color-mix(in srgb, var(--accent) 40%, transparent); }
+  .plaza { position:relative; height:340px; border-radius:22px; overflow:hidden; border:1px solid var(--bord);
+    background:radial-gradient(600px 220px at 50% 100%, color-mix(in srgb, var(--accent) 35%, transparent), transparent 70%), linear-gradient(180deg, #07080f 0%, color-mix(in srgb, var(--accent) 16%, #0b0d18) 70%, #0b0d18 100%); }
+  .plaza::before { content:""; position:absolute; inset:0 0 40% 0; background-image:radial-gradient(1px 1px at 12% 20%, #fff8, transparent), radial-gradient(1px 1px at 32% 60%, #fff6, transparent), radial-gradient(1.5px 1.5px at 58% 25%, #fff9, transparent), radial-gradient(1px 1px at 78% 45%, #fff6, transparent), radial-gradient(1px 1px at 90% 15%, #fff8, transparent); }
+  .plaza .sol { position:absolute; inset:auto -20% 0 -20%; height:110px; transform:perspective(220px) rotateX(55deg); transform-origin:bottom; border-top:2px solid var(--accent); box-shadow:0 -6px 26px color-mix(in srgb, var(--accent) 60%, transparent);
+    background:repeating-linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, transparent) 0 1px, transparent 1px 48px), repeating-linear-gradient(0deg, color-mix(in srgb, var(--accent) 45%, transparent) 0 1px, transparent 1px 22px), color-mix(in srgb, var(--accent) 10%, #090b12); }
+  body.clair .plaza { background:linear-gradient(180deg, #dfe3f3, color-mix(in srgb, var(--accent) 20%, #eef0f7)); }
+  .plaza-bande { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:10px; margin-top:12px; }
+  .plaza-bande .membre { background:var(--carte); border:1px solid var(--bord); border-radius:14px; padding:10px 12px; }
   .plaza .bulle-fond { position:absolute; border-radius:50%; background:color-mix(in srgb, #fff 8%, transparent); }
   .habitant { position:absolute; bottom:30px; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; cursor:pointer; background:none; border:0; color:var(--texte); font:inherit; padding:0; transition:opacity .3s; }
   .habitant .nom { font-size:12px; font-weight:600; background:var(--carte); border:1px solid var(--bord); border-radius:12px; padding:2px 8px; margin-bottom:4px; white-space:nowrap; }
@@ -252,6 +257,79 @@
   .pas-demarrage span.en-cours { background:color-mix(in srgb, var(--accent) 25%, var(--carte2)); color:var(--texte); font-weight:600; }
   .pas-demarrage span.fait { color:var(--ok); }
   .liste-demarrage { padding-left:20px; line-height:1.7; }
+  /* Fiche de jeu : bannière, jaquette à gauche, onglets dessous */
+  .boite.large { width:min(1040px,100%); padding:0; overflow:auto; }
+  .fiche-v2 .banniere { position:relative; overflow:hidden; display:grid; grid-template-columns:170px 1fr; gap:26px; align-items:end; padding:28px 30px 24px; min-height:260px;
+    background:linear-gradient(115deg, color-mix(in srgb, var(--c) 34%, var(--carte)) 0%, var(--carte) 80%); border-bottom:1px solid var(--bord); }
+  .fiche-v2 .banniere .flou { position:absolute; inset:-40px; background-size:cover; background-position:center; filter:blur(40px) saturate(1.3); opacity:.42; }
+  .fiche-v2 .banniere::after { content:""; position:absolute; inset:0; background:linear-gradient(0deg, color-mix(in srgb, var(--carte) 92%, transparent), transparent 75%); }
+  .fiche-v2 .banniere > * { position:relative; z-index:1; }
+  .fiche-v2 .banniere .jaq { box-shadow:0 16px 36px rgba(0,0,0,.55); }
+  .fiche-v2 .surtitre { display:flex; align-items:center; gap:8px; font-size:11px; letter-spacing:.2em; font-weight:700; text-transform:uppercase; color:var(--accent2); }
+  .fiche-v2 h2 { font-size:32px; margin:6px 0; line-height:1.1; }
+  .fiche-v2 .meta { display:flex; gap:8px; flex-wrap:wrap; color:color-mix(in srgb, var(--texte) 75%, var(--gris)); font-size:13px; }
+  .fiche-v2 .meta span + span::before { content:"•"; margin-right:8px; color:var(--gris); }
+  .fiche-v2 .actions { display:flex; gap:10px; align-items:center; margin-top:18px; flex-wrap:wrap; }
+  .fiche-v2 .fermer { position:absolute; top:14px; right:14px; z-index:2; width:36px; height:36px; }
+  .fiche-v2 .corps-fiche { padding:18px 30px 28px; }
+  .fiche-v2 .onglets { border-bottom:1px solid var(--bord); padding-bottom:10px; }
+  .fiche-v2 .onglets button { background:none; border:0; border-radius:8px; color:var(--gris); }
+  .fiche-v2 .onglets button.actif { background:color-mix(in srgb, var(--accent) 20%, transparent); color:var(--texte); }
+  .encyclo { display:grid; grid-template-columns:1fr 260px; gap:22px; }
+  @media (max-width:900px) { .encyclo, .fiche-v2 .banniere { grid-template-columns:1fr; } }
+  .encyclo dl { margin:0; display:grid; grid-template-columns:auto 1fr; gap:6px 12px; font-size:13px; }
+  .encyclo dt { color:var(--gris); }
+  .encyclo dd { margin:0; }
+  .source { font-size:12px; color:var(--gris); }
+  .galerie { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:14px; }
+  .galerie .point { background:var(--carte2); border:1px solid var(--bord); border-radius:14px; overflow:hidden; display:flex; flex-direction:column; }
+  .galerie .point .capture { aspect-ratio:4/3; background:#000 center/contain no-repeat; display:flex; align-items:center; justify-content:center; color:var(--gris); font-size:12px; }
+  .galerie .point .pied { padding:10px 12px; display:flex; align-items:center; gap:8px; }
+  .galerie .point .pied div { flex:1; }
+  .galerie .point .pied small { display:block; color:var(--gris); }
+  .labo { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:12px; }
+  .labo .essai { background:var(--carte2); border:1px solid var(--bord); border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:8px; }
+  .labo .essai.actuel { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent) inset; }
+  .labo .essai b { font-size:15px; }
+  .labo .essai small { color:var(--gris); flex:1; }
+  .labo .apercu-image { height:64px; border-radius:8px; background:repeating-linear-gradient(90deg, #4a6 0 6px, #f6c 6px 12px, #39f 12px 18px, #fc3 18px 24px); }
+  .labo .apercu-image.cathodique { background:repeating-linear-gradient(0deg, rgba(0,0,0,.45) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, #4a6 0 6px, #f6c 6px 12px, #39f 12px 18px, #fc3 18px 24px); filter:blur(.6px) saturate(1.3); border-radius:14px; }
+  .labo .apercu-image.lisse { filter:blur(2px); }
+  /* Bibliothèque : bascule de vue, collections intelligentes, liste, frise */
+  .bascule { display:flex; background:var(--carte); border:1px solid var(--bord); border-radius:10px; padding:2px; }
+  .bascule button { border:0; background:none; padding:6px 12px; }
+  .bascule button.actif { background:color-mix(in srgb, var(--accent) 25%, var(--carte2)); }
+  .collections { display:flex; gap:12px; overflow:auto; padding:2px 2px 10px; margin-bottom:8px; }
+  .collection { flex:none; width:170px; text-align:left; background:var(--carte); border:1px solid var(--bord); border-radius:14px; padding:12px; cursor:pointer; color:var(--texte); font:inherit; display:flex; flex-direction:column; gap:2px; }
+  .collection:hover, .collection.actif { border-color:var(--accent); }
+  .collection.actif { background:color-mix(in srgb, var(--accent) 14%, var(--carte)); }
+  .collection small { color:var(--gris); }
+  .collection .pile { display:flex; height:46px; margin-bottom:8px; }
+  .collection .pile img { width:32px; height:46px; object-fit:cover; border-radius:4px; margin-right:-10px; border:1px solid var(--bord); box-shadow:0 2px 6px rgba(0,0,0,.4); }
+  .liste-jeux { display:flex; flex-direction:column; gap:4px; }
+  .rangee-liste { display:grid; grid-template-columns:40px minmax(0,2.4fr) 1.2fr .6fr .8fr .7fr 1fr; gap:12px; align-items:center; padding:6px 10px; border-radius:10px; background:none; border:1px solid transparent; color:var(--texte); font:inherit; text-align:left; cursor:pointer; }
+  .rangee-liste:hover, .rangee-liste:focus-visible { background:var(--carte); border-color:var(--bord); }
+  .rangee-liste.entete { cursor:default; color:var(--gris); font-size:11px; letter-spacing:.1em; text-transform:uppercase; }
+  .rangee-liste.entete:hover { background:none; border-color:transparent; }
+  .rangee-liste .vignette { width:40px; height:56px; border-radius:6px; overflow:hidden; background:linear-gradient(160deg, var(--c), #000); }
+  .rangee-liste .vignette img { width:100%; height:100%; object-fit:cover; }
+  .rangee-liste .nom { font-weight:600; overflow:hidden; text-overflow:ellipsis; }
+  .rangee-liste .nom small { display:block; font-weight:400; color:var(--ok); font-size:11.5px; }
+  .rangee-liste > span:not(.nom):not(.vignette) { color:var(--gris); font-size:13px; }
+  .rangee-liste .point-console { display:inline-block; }
+  .decennie { font-size:28px; font-weight:800; margin:26px 0 8px; color:color-mix(in srgb, var(--accent2) 80%, var(--texte)); letter-spacing:.02em; }
+  .annee { display:grid; grid-template-columns:90px 1fr; gap:14px; border-left:2px solid color-mix(in srgb, var(--accent) 45%, var(--bord)); padding-left:16px; margin-left:6px; position:relative; }
+  .annee::before { content:""; position:absolute; left:-7px; top:10px; width:12px; height:12px; border-radius:50%; background:var(--accent); box-shadow:0 0 10px var(--accent); }
+  .annee .repere b { display:block; font-size:18px; }
+  .annee .repere small { color:var(--gris); }
+  /* Statistiques avancées */
+  .chaleur { display:grid; grid-template-columns:38px repeat(24, 1fr); gap:3px; background:var(--carte); border:1px solid var(--bord); border-radius:14px; padding:14px; }
+  .chaleur .heure, .chaleur .jour { font-size:10.5px; color:var(--gris); }
+  .chaleur .case { height:18px; border-radius:4px; background:color-mix(in srgb, var(--accent) calc(var(--n) * 100%), var(--carte2)); }
+  .mois { display:grid; grid-template-columns:repeat(12, 1fr); gap:8px; height:160px; align-items:end; background:var(--carte); border:1px solid var(--bord); border-radius:14px; padding:14px 14px 8px; }
+  .mois .colonne { height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:6px; }
+  .mois .barre { width:100%; border-radius:6px 6px 2px 2px; background:linear-gradient(0deg, var(--accent), var(--accent2)); }
+  .mois small { font-size:11px; color:var(--gris); }
 </style>
 </head>
 <body>
@@ -420,7 +498,7 @@ function mosaique(liste) {
 }
 
 // ---------- Panneau par-dessus ----------
-function ouvrirVoile(...contenu) { $("#boite").replaceChildren(...contenu.filter((c) => c != null)); $("#voile").hidden = false; setTimeout(() => $("#boite").querySelector("button, input")?.focus(), 30); }
+function ouvrirVoile(...contenu) { $("#boite").classList.remove("large"); $("#boite").replaceChildren(...contenu.filter((c) => c != null)); $("#voile").hidden = false; setTimeout(() => $("#boite").querySelector("button, input")?.focus(), 30); }
 // Un écran « bloqué » (choix du profil) ne se ferme pas par Échap ou B.
 function fermerVoile(force = false) {
   const voile = $("#voile");
@@ -432,6 +510,102 @@ $("#voile").addEventListener("click", (e) => { if (e.target.id === "voile") ferm
 
 const STATUTS = [["a_faire", "À faire"], ["en_cours", "En cours"], ["fini", "Fini"], ["cent", "100 %"]];
 const IMAGES = [["", "Comme la console"], ["pixel_net", "Pixel net"], ["cathodique", "Écran cathodique"], ["lisse", "Lissé"]];
+// ---------- Données partagées : historique des parties, encyclopédie ----------
+let historique = null, encyclo = {};
+const cleJeu = (f) => `${f.console}/${f.titre.toLowerCase()}`;
+async function chargerHistorique(forcer = false) { if (!historique || forcer) historique = await invoke("retro_historique").catch(() => []); return historique; }
+async function chargerEncyclo() { encyclo = await invoke("retro_encyclopedie_resumes").catch(() => ({})) || {}; return encyclo; }
+const ouvrirLien = (url) => invoke("retro_ouvrir_lien", { url }).catch((e) => dire(String(e), "erreur"));
+const dateCourte = (ms) => new Date(ms).toLocaleDateString(langueUI(), { day: "numeric", month: "short", year: "numeric" });
+const heureCourte = (ms) => new Date(ms).toLocaleTimeString(langueUI(), { hour: "2-digit", minute: "2-digit" });
+function langueUI() { return etat?.reglages?.langue === "en" ? "en-GB" : "fr-FR"; }
+
+// Présentation : la fiche encyclopédique (Wikipédia), et ce que tu en as fait.
+async function ongletPresentation(f, zone) {
+  const gauche = el("div"), droite = el("div", { class: "panneau" });
+  zone.append(el("div", { class: "encyclo" }, gauche, droite));
+  const statut = { parfait: "ok", bugs_connus: "att", injouable: "err" }[f.statut] || "";
+  gauche.append(el("div", { class: "ligne" }, el("span", { class: "badge " + statut, title: f.notes }, f.statut_texte),
+    f.netplay ? el("span", { class: "badge ok" }, "Netplay testé") : null, f.variantes[0].reconnu ? el("span", { class: "badge" }, "Copie vérifiée") : null),
+    ...(f.notes ? [el("p", { style: "color:var(--gris)" }, f.notes)] : []));
+  const encyclopedie = el("div", {}, el("p", { style: "color:var(--gris)" }, "Recherche du jeu sur Wikipédia…"));
+  gauche.append(encyclopedie);
+  const parties = (await chargerHistorique()).filter((p) => p.console === f.console && p.titre === f.titre);
+  const derniere = parties.reduce((m, p) => Math.max(m, p.debut_ms), 0);
+  const ligneInfo = (t, v) => v ? [el("dt", {}, t), el("dd", {}, v)] : [];
+  const dl = el("dl", {}, ...ligneInfo("Console", f.console_nom), ...ligneInfo("Joueurs", f.joueurs > 1 ? `jusqu'à ${f.joueurs}` : "1"),
+    ...ligneInfo("Temps joué", duree(f.temps) || "jamais lancé"), ...ligneInfo("Parties", parties.length ? String(parties.length) : null),
+    ...ligneInfo("Dernière", derniere ? dateCourte(derniere) : null));
+  droite.append(el("div", { class: "entete" }, el("b", {}, "Toi et ce jeu")), dl);
+  const e = await invoke("retro_encyclopedie", { console: f.console, titre: f.titre }).catch(() => undefined);
+  if (e === undefined) return encyclopedie.replaceChildren(el("p", { style: "color:var(--gris)" }, "Wikipédia ne répond pas : réessaie plus tard."));
+  if (!e) return encyclopedie.replaceChildren(el("p", { style: "color:var(--gris)" }, "Pas d'article trouvé pour ce jeu sur Wikipédia."));
+  encyclo[cleJeu(f)] = { annee: e.annee, genres: e.genres };
+  const liste = (l) => l?.length ? l.join(", ") : null;
+  dl.append(...ligneInfo("Sortie", e.annee ? String(e.annee) : null), ...ligneInfo("Studio", liste(e.developpeurs)), ...ligneInfo("Éditeur", liste(e.editeurs)),
+    ...ligneInfo("Genre", liste(e.genres)), ...ligneInfo("Modes", liste(e.modes)));
+  encyclopedie.replaceChildren(
+    ...(e.description ? [el("p", { style: "color:var(--accent2);margin:6px 0 4px;font-weight:600" }, e.description)] : []),
+    el("p", { style: "line-height:1.6;margin-top:4px" }, e.resume),
+    el("div", { class: "source" }, `Source : Wikipédia (${e.langue === "fr" ? "français" : "anglais"}), « ${e.titre_wiki} », licence CC BY-SA. `,
+      el("button", { class: "lien", onclick: () => ouvrirLien(e.url) }, "Lire l'article ↗")));
+}
+
+// Points de reprise : les sauvegardes d'état, avec leur capture d'écran.
+async function ongletReprises(f, zone, version) {
+  zone.append(el("p", { style: "color:var(--gris);margin-top:0" }, "Chaque sauvegarde d'état (menu rapide : L3 + R3, ou F1) devient un point de reprise, avec la capture prise à ce moment-là. « Auto » est écrit quand tu quittes le jeu."));
+  const grille = el("div", { class: "galerie" }, el("small", { style: "color:var(--gris)" }, "Lecture des points de reprise…"));
+  zone.append(grille);
+  const points = await invoke("retro_points_de_reprise", { chemin: version() }).catch((e) => { dire(String(e), "erreur"); return []; });
+  if (!points.length) return grille.replaceChildren(el("div", { class: "vide", style: "grid-column:1/-1" },
+    ["gamecube", "wii", "wiiu", "switch", "ds"].includes(f.console) ? "Sur cette console, les sauvegardes d'état restent dans l'émulateur (menu rapide en jeu) : la galerie arrive plus tard." : "Aucun point de reprise pour l'instant. En jeu, ouvre le menu rapide et sauvegarde l'état : il apparaîtra ici."));
+  grille.replaceChildren(...points.map((p) => el("div", { class: "point" },
+    el("div", { class: "capture", style: p.image ? `background-image:url("${p.image}")` : "" }, p.image ? null : "Pas de capture"),
+    el("div", { class: "pied" }, el("div", {}, el("b", {}, p.emplacement == null ? "Auto (en quittant)" : `Emplacement ${p.emplacement}`), el("small", {}, `${dateCourte(p.quand_ms)} à ${heureCourte(p.quand_ms)}`)),
+      el("button", { class: "p", onclick: () => { fermerVoile(); if (p.emplacement == null) lancer(version(), f.titre); else essayer(() => invoke("retro_lancer_depuis", { chemin: version(), emplacement: p.emplacement }), `Reprise de ${f.titre}…`).catch(() => {}); } }, "Reprendre ici")))));
+}
+
+// Le labo : des réglages tout prêts à essayer sur une vraie partie, puis garder ou non.
+const ESSAIS_LABO = [
+  { id: "fidele", nom: "Fidèle à l'époque", texte: "Écran cathodique et image 4:3, comme sur la télé de l'époque.", reglages: { image: "cathodique", ecran_large: false }, apercu: "cathodique" },
+  { id: "net", nom: "Net et moderne", texte: "Pixels nets ; écran large sur GameCube et Wii.", reglages: { image: "pixel_net", ecran_large: true }, apercu: "" },
+  { id: "doux", nom: "Doux", texte: "Image lissée : on voit moins les pixels.", reglages: { image: "lisse" }, apercu: "lisse" },
+  { id: "reactif", nom: "Réactif", texte: "Réduction de latence : les sauts et les coups répondent plus vite.", reglages: { run_ahead: true }, apercu: "", consoles: ["nes", "snes"] },
+];
+const reglagesEssai = (essai, console) => Object.fromEntries(Object.entries(essai.reglages).filter(([k]) => k !== "ecran_large" || ["gamecube", "wii"].includes(console)));
+function ongletLabo(f, perso, sauver, zone, version) {
+  const r = perso.reglages;
+  const essais = ESSAIS_LABO.filter((x) => !x.consoles || x.consoles.includes(f.console));
+  const actuel = (x) => Object.entries(reglagesEssai(x, f.console)).every(([k, v]) => r[k] === v);
+  zone.append(el("p", { style: "color:var(--gris);margin-top:0" }, "Essaie un réglage sur une vraie partie : en quittant le jeu, SQUAD te demande si tu le gardes. Rien n'est changé pour les autres jeux."),
+    el("div", { class: "labo" }, essais.map((x) => el("div", { class: "essai" + (actuel(x) ? " actuel" : "") },
+      el("div", { class: "apercu-image " + x.apercu }), el("b", {}, x.nom), el("small", {}, x.texte),
+      el("div", { class: "ligne", style: "margin:0" },
+        el("button", { class: "p", onclick: async () => {
+          memo.ecrire("labo-essai", JSON.stringify({ console: f.console, titre: f.titre, nom: x.nom, avant: { ...r } }));
+          Object.assign(perso.reglages, reglagesEssai(x, f.console));
+          if (await sauver(`Essai « ${x.nom} » : lance-toi, on en reparle en sortant.`)) { fermerVoile(); lancer(version(), f.titre); }
+        } }, "Essayer"),
+        actuel(x) ? el("span", { class: "badge ok" }, "En place") : el("button", { class: "b", onclick: async () => { Object.assign(perso.reglages, reglagesEssai(x, f.console)); await sauver(`« ${x.nom} » adopté pour ${f.titre}.`); zone.replaceChildren(); ongletLabo(f, perso, sauver, zone, version); } }, "Adopter"))))),
+    el("div", { class: "ligne", style: "margin-top:14px" }, el("button", { class: "b", onclick: async () => { perso.reglages = {}; await sauver("Réglages remis comme la console."); zone.replaceChildren(); ongletLabo(f, perso, sauver, zone, version); } }, "Tout remettre comme la console")));
+}
+// En sortant d'un essai du labo : on garde, ou on revient comme avant.
+function bilanLabo(titre) {
+  let essai = null;
+  try { essai = JSON.parse(memo.lire("labo-essai") || "null"); } catch { /* rien */ }
+  if (!essai || essai.titre !== titre) return;
+  memo.ecrire("labo-essai", "");
+  const f = fiches.find((x) => x.console === essai.console && x.titre === essai.titre);
+  if (!f) return;
+  ouvrirVoile(el("div", {}, el("h2", {}, "Alors, ce réglage ?"), el("p", {}, `Tu viens de jouer à ${f.titre} en « ${essai.nom} ». Tu le gardes ?`),
+    el("div", { class: "ligne" }, el("button", { class: "p", onclick: () => { fermerVoile(); dire(`« ${essai.nom} » gardé pour ${f.titre}.`, "ok"); } }, "Je garde"),
+      el("button", { class: "b", onclick: async () => {
+        const perso = { ...(f.perso || {}), reglages: essai.avant || {} };
+        await essayer(() => invoke("retro_enregistrer_fiche", { console: f.console, titre: f.titre, fiche: perso }).then((x) => { f.perso = x; }), "Retour aux réglages d'avant.").catch(() => {});
+        fermerVoile();
+      } }, "Revenir comme avant"))));
+}
+
 function ouvrirFiche(f, onglet = "jouer") {
   son("valider");
   const perso = JSON.parse(JSON.stringify(f.perso || {}));
@@ -450,14 +624,19 @@ function ouvrirFiche(f, onglet = "jouer") {
     }
     catch (e) { dire(String(e), "erreur"); son("erreur"); return false; }
   };
-  const etoile = el("button", { class: "b etoile" + (perso.favori ? " on" : ""), title: "Favori épinglé en haut de l'accueil", onclick: async () => { perso.favori = !perso.favori; etoile.classList.toggle("on", perso.favori); await sauver(perso.favori ? "Épinglé en haut de l'accueil." : "Retiré des favoris."); } }, "★");
-  const onglets = [["jouer", "Jouer"], ["fiche", "Ma fiche"], ["reglages", "Réglages du jeu"], ["codes", "Codes"], ["commandes", "Commandes"], ["carnet", "Carnet"]];
+  const etoile = el("button", { class: "b rond etoile" + (perso.favori ? " on" : ""), title: "Favori épinglé en haut de l'accueil", onclick: async () => { perso.favori = !perso.favori; etoile.classList.toggle("on", perso.favori); await sauver(perso.favori ? "Épinglé en haut de l'accueil." : "Retiré des favoris."); } }, "★");
+  const onglets = [["jouer", "Présentation"], ["versions", "Versions"], ["fiche", "Ma fiche"], ["reglages", "Réglages"], ["labo", "Labo"], ["reprises", "Points de reprise"], ["codes", "Codes"], ["commandes", "Commandes"], ["carnet", "Carnet"]];
+  if (onglet === "fiche-infos") onglet = "jouer";
+  let versionChoisie = f.variantes[0].chemin;
   const barre = el("div", { class: "onglets" });
   function montrer(o) {
     onglet = o;
     barre.replaceChildren(...onglets.map(([id, nom]) => el("button", { class: "b" + (id === o ? " actif" : ""), onclick: () => { son("deplacer"); montrer(id); } }, nom)));
     zone.replaceChildren();
-    if (o === "jouer") zone.append(ligneJeu(f));
+    if (o === "jouer") ongletPresentation(f, zone);
+    if (o === "versions") zone.append(ligneJeu(f, (c) => versionChoisie = c, versionChoisie));
+    if (o === "labo") ongletLabo(f, perso, sauver, zone, () => versionChoisie);
+    if (o === "reprises") ongletReprises(f, zone, () => versionChoisie);
     if (o === "carnet") ongletCarnet(f, zone);
     if (o === "fiche") {
       zone.append(el("div", { class: "ligne statuts" }, STATUTS.map(([id, nom]) => el("button", { class: "b" + (perso.statut === id ? " actif" : ""), onclick: async () => { perso.statut = perso.statut === id ? null : id; await sauver(); montrer("fiche"); } }, nom))));
@@ -522,9 +701,27 @@ function ouvrirFiche(f, onglet = "jouer") {
       }).catch(() => {});
     }
   }
-  ouvrirVoile(el("div", { class: "fiche" }, jaquette(f, { statique: true }),
-    el("div", {}, el("small", { style: "color:var(--gris)" }, f.console_nom), el("div", { style: "display:flex;gap:10px;align-items:center" }, el("h2", { style: "margin:2px 0 4px;font-size:22px;flex:1" }, f.titre), etoile),
-      barre, zone, el("div", { class: "ligne", style: "margin-top:16px" }, el("button", { class: "b", onclick: fermerVoile }, "Fermer")))));
+  const c = COULEUR[f.console] || "var(--accent)";
+  const meta = el("div", { class: "meta" }, el("span", {}, f.console_nom),
+    f.joueurs > 1 ? el("span", {}, `${f.joueurs} joueurs`) : null, duree(f.temps) ? el("span", {}, duree(f.temps)) : null,
+    STATUTS.find(([id]) => id === perso.statut) ? el("span", {}, STATUTS.find(([id]) => id === perso.statut)[1]) : null);
+  // L'année et le studio s'ajoutent s'ils sont déjà connus (encyclopédie).
+  const infos = encyclo[cleJeu(f)];
+  if (infos?.annee) meta.append(el("span", {}, String(infos.annee)));
+  ouvrirVoile(el("div", { class: "fiche-v2" },
+    el("div", { class: "banniere", style: `--c:${c}` },
+      f.jaquette ? el("div", { class: "flou", style: `background-image:url("${f.jaquette.replace(/"/g, "%22")}")` }) : null,
+      jaquette(f, { statique: true }),
+      el("div", { class: "tete" }, el("div", { class: "surtitre" }, el("span", { class: "point-console", style: `--c:${c}` }), f.console_nom),
+        el("h2", {}, f.titre), meta,
+        el("div", { class: "actions" },
+          el("button", { class: "p gros", onclick: () => { fermerVoile(); lancer(versionChoisie, f.titre); } }, "▶ JOUER"),
+          el("button", { class: "b", onclick: () => { roomJeu = versionChoisie; fermerVoile(); aller("room"); } }, "Jouer en ligne"),
+          el("button", { class: "b", title: "Ranger dans une collection", onclick: () => montrer("fiche") }, "+ Collection"),
+          etoile)),
+      el("button", { class: "b rond fermer", "aria-label": "Fermer", onclick: fermerVoile }, "✕")),
+    el("div", { class: "corps-fiche" }, barre, zone)));
+  $("#boite").classList.add("large");
   montrer(onglet);
 }
 
@@ -644,6 +841,55 @@ async function construire(v) {
 
 // ---------- Mon profil rétro ----------
 const heures = (s) => s < 3600 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1)} h`;
+// Statistiques avancées : quand tu joues, tes séries, l'année écoulée, tes époques.
+const JOURS_SEMAINE = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+async function statsAvancees(v) {
+  const h = await chargerHistorique(true);
+  if (!h.length) return;
+  if (!Object.keys(encyclo).length) await chargerEncyclo();
+  const jourDe = (ms) => { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+  // Séries de jours consécutifs.
+  const jours = [...new Set(h.map((p) => jourDe(p.debut_ms)))].sort((a, b) => a - b);
+  let meilleure = 1, courante = 1;
+  for (let i = 1; i < jours.length; i++) { courante = Math.round((jours[i] - jours[i - 1]) / JOUR) === 1 ? courante + 1 : 1; meilleure = Math.max(meilleure, courante); }
+  const aujourdhui = jourDe(Date.now());
+  let actuelle = 0;
+  for (let j = aujourdhui, k = jours.length - 1; k >= 0 && (jours[k] === j || (actuelle === 0 && jours[k] === j - JOUR)); k--) { actuelle++; j = jours[k] - JOUR; }
+  // Carte de chaleur : jour de la semaine × heure.
+  const carte = Array.from({ length: 7 }, () => new Array(24).fill(0));
+  for (const p of h) { const d = new Date(p.debut_ms); carte[(d.getDay() + 6) % 7][d.getHours()] += p.duree_s; }
+  const maxCase = Math.max(...carte.flat(), 1);
+  const parJour = carte.map((l) => l.reduce((a, b) => a + b, 0)), parHeure = carte[0].map((_, i) => carte.reduce((a, l) => a + l[i], 0));
+  const jourPrefere = JOURS_SEMAINE[parJour.indexOf(Math.max(...parJour))], heurePreferee = parHeure.indexOf(Math.max(...parHeure));
+  const total = h.reduce((a, p) => a + p.duree_s, 0);
+  // Le jeu du mois.
+  const mois = new Map();
+  for (const p of h.filter((p) => p.debut_ms > Date.now() - 30 * JOUR)) { const k = `${p.console}/${p.titre}`; mois.set(k, (mois.get(k) || 0) + p.duree_s); }
+  const [jeuMois, tempsMois] = [...mois].sort((a, b) => b[1] - a[1])[0] || [];
+  const chiffre = (n, t) => el("div", { class: "carte" }, el("b", {}, n), el("small", {}, t));
+  v.append(el("h3", {}, "Ton rythme"), el("div", { class: "chiffres" },
+    chiffre(`${meilleure} j`, "plus longue série de jours"), chiffre(`${actuelle} j`, "série en cours"),
+    chiffre(heures(Math.round(total / h.length)), "par partie en moyenne"), chiffre(jourPrefere, "jour préféré"),
+    chiffre(`${heurePreferee} h`, "heure préférée"), jeuMois ? el("div", { class: "carte" }, el("b", { style: "font-size:17px;line-height:1.25" }, jeuMois.split("/").slice(1).join("/")), el("small", {}, `jeu du mois (${heures(tempsMois)})`)) : null));
+  v.append(el("h3", {}, "Quand tu joues"), el("div", { class: "chaleur" },
+    el("span", {}), ...Array.from({ length: 24 }, (_, i) => el("span", { class: "heure" }, i % 3 === 0 ? String(i) : "")),
+    ...carte.flatMap((l, j) => [el("span", { class: "jour" }, JOURS_SEMAINE[j]), ...l.map((sec, i) => el("span", { class: "case", title: `${JOURS_SEMAINE[j]} ${i} h : ${heures(sec)}`, style: `--n:${sec ? 0.15 + 0.85 * sec / maxCase : 0}` }))])));
+  // Les douze derniers mois.
+  const debutMois = (d) => new Date(d.getFullYear(), d.getMonth(), 1);
+  const douze = Array.from({ length: 12 }, (_, i) => { const d = debutMois(new Date()); d.setMonth(d.getMonth() - 11 + i); return d; });
+  const parMois = douze.map((d, i) => { const fin = i < 11 ? douze[i + 1].getTime() : Infinity; return h.filter((p) => p.debut_ms >= d.getTime() && p.debut_ms < fin).reduce((a, p) => a + p.duree_s, 0); });
+  const maxMois = Math.max(...parMois, 1);
+  v.append(el("h3", {}, "L'année écoulée"), el("div", { class: "mois" }, douze.map((d, i) => el("div", { class: "colonne", title: heures(parMois[i]) },
+    el("div", { class: "barre", style: `height:${Math.max(2, 100 * parMois[i] / maxMois)}%` }), el("small", {}, d.toLocaleDateString(langueUI(), { month: "short" }))))));
+  // Les époques : le temps passé par décennie de sortie (si l'encyclopédie les connaît).
+  const parDecennie = new Map();
+  for (const p of h) { const a = encyclo[`${p.console}/${p.titre.toLowerCase()}`]?.annee; if (a) parDecennie.set(Math.floor(a / 10) * 10, (parDecennie.get(Math.floor(a / 10) * 10) || 0) + p.duree_s); }
+  if (parDecennie.size) {
+    const max = Math.max(...parDecennie.values());
+    v.append(el("h3", {}, "Tes époques"), el("div", { class: "barres" }, [...parDecennie].sort((a, b) => a[0] - b[0]).map(([d, sec]) =>
+      el("div", { class: "b2" }, el("span", {}, `Années ${String(d).slice(2)}`), el("div", { class: "rempli", style: `width:${Math.max(3, 100 * sec / max)}%` }), el("small", {}, heures(sec))))));
+  }
+}
 async function vueStats(v) {
   const st = await invoke("retro_stats");
   v.append(el("div", { style: "display:flex;gap:16px;align-items:center;margin-bottom:12px" }, avatar(monAvatar(), 80), el("div", {}, el("h2", { style: "margin:0" }, monPseudo()), el("small", { style: "color:var(--gris)" }, "Ton profil rétro"))));
@@ -659,6 +905,7 @@ async function vueStats(v) {
     v.append(el("div", { class: "grille" }, st.top.map(([c, t, s], i) => el("div", { class: "jeu" }, el("b", {}, `${i + 1}.`), el("div", { class: "titre" }, t, el("small", {}, nomConsole(c))), el("span", { class: "badge" }, heures(s))))));
   }
   if (!st.sessions) v.append(el("div", { class: "vide" }, "Lance un jeu : ton profil se remplira tout seul."));
+  if (st.sessions) await statsAvancees(v);
   if (etat.reglages.ra_cle) {
     v.append(el("h3", {}, "RetroAchievements — la bande"));
     const zone = el("div", { class: "grille" }, el("small", { style: "color:var(--gris)" }, "Chargement du classement…"));
@@ -780,12 +1027,43 @@ async function accueil(v) {
   v.append(el("div", { class: "deux-colonnes" }, gauche, droite));
 }
 
-// ---------- Bibliothèque ----------
-function vueBibliotheque(v) {
+// ---------- Bibliothèque : grille, liste ou frise ; collections intelligentes ----------
+let modeBiblio = memo.lire("mode-biblio") || "grille";
+const JOUR = 86400000;
+// Les collections qui se remplissent toutes seules.
+function collectionsIntelligentes() {
+  const h = historique || [];
+  const derniere = new Map();
+  for (const p of h) { const k = `${p.console}/${p.titre}`; derniere.set(k, Math.max(derniere.get(k) || 0, p.debut_ms)); }
+  const der = (f) => derniere.get(`${f.console}/${f.titre}`) || 0;
+  const maintenant = Date.now();
+  const l = [
+    ["!recents", "Joués ce mois-ci", (f) => der(f) > maintenant - 30 * JOUR],
+    ["!en_route", "Commencés, pas finis", (f) => f.temps > 0 && !["fini", "cent"].includes(f.perso?.statut)],
+    ["!jamais", "Jamais lancés", (f) => !f.temps],
+    ["!oublies", "Oubliés depuis 6 mois", (f) => der(f) && der(f) < maintenant - 182 * JOUR],
+    ["!soiree", "Prêts pour une soirée", (f) => f.joueurs >= 2 && f.netplay],
+  ];
+  // Les décennies et les genres, dès que l'encyclopédie les connaît.
+  const annees = new Set(fiches.map((f) => encyclo[cleJeu(f)]?.annee).filter(Boolean).map((a) => Math.floor(a / 10) * 10));
+  for (const d of [...annees].sort()) l.push([`!d${d}`, `Les années ${String(d).slice(2)}`, (f) => Math.floor((encyclo[cleJeu(f)]?.annee || 0) / 10) * 10 === d]);
+  const genres = new Map();
+  for (const f of fiches) for (const g of encyclo[cleJeu(f)]?.genres || []) genres.set(g, (genres.get(g) || 0) + 1);
+  for (const [g] of [...genres].sort((a, b) => b[1] - a[1]).slice(0, 4)) l.push([`!g${g}`, g[0].toUpperCase() + g.slice(1), (f) => (encyclo[cleJeu(f)]?.genres || []).includes(g)]);
+  return l.map(([id, nom, test]) => ({ id, nom, test, jeux: fiches.filter(test) })).filter((c) => c.jeux.length);
+}
+async function vueBibliotheque(v) {
+  await Promise.all([chargerHistorique(), Object.keys(encyclo).length ? null : chargerEncyclo()]);
+  const modes = [["grille", "Grille"], ["liste", "Liste"], ["frise", "Frise"]];
   v.append(el("div", { class: "ligne", style: "margin:0 0 14px" }, el("h2", { style: "margin:0;flex:1" }, "Bibliothèque ", el("small", { style: "color:var(--gris);font-weight:500;font-size:15px" }, `${fiches.length} jeu${fiches.length > 1 ? "x" : ""}`)),
-    el("button", { class: "b", onclick: () => roue(filtrees()) }, "🎡 Roue de la fortune"),
+    el("div", { class: "bascule" }, modes.map(([id, nom]) => el("button", { class: "b" + (modeBiblio === id ? " actif" : ""), onclick: () => { modeBiblio = id; memo.ecrire("mode-biblio", id); son("deplacer"); dessiner(); } }, nom))),
+    el("button", { class: "b", onclick: () => roue(filtrees()) }, "🎡 Roue"),
     el("button", { class: "b", onclick: () => veille(true) }, "Mur de jaquettes")));
   if (!fiches.length) return v.append(el("div", { class: "vide" }, "Aucun jeu pour l'instant. Range tes propres copies dans ton dossier de jeux (un sous-dossier par console), puis rescanne."));
+  const intelligentes = collectionsIntelligentes();
+  if (modeBiblio !== "frise") v.append(el("div", { class: "collections" }, intelligentes.map((c) => el("button", { class: "collection" + (filtre === c.id ? " actif" : ""), onclick: () => { filtre = filtre === c.id ? null : c.id; son("deplacer"); dessiner(); } },
+    el("span", { class: "pile" }, c.jeux.filter((f) => f.jaquette).slice(0, 3).map((f) => el("img", { src: f.jaquette, alt: "", loading: "lazy", onerror: (e) => e.target.remove() }))),
+    el("b", {}, c.nom), el("small", {}, `${c.jeux.length} jeu${c.jeux.length > 1 ? "x" : ""}`)))));
   const presentes = consolesTriees().filter((c) => fiches.some((f) => f.console === c.console));
   const collections = [...new Set(fiches.flatMap((f) => f.perso?.collections || []))].sort();
   const etiquettes = [...new Set(fiches.flatMap((f) => f.perso?.etiquettes || []))].sort();
@@ -795,15 +1073,63 @@ function vueBibliotheque(v) {
     puce("@2", "2 joueurs et +"), puce("@4", "4 joueurs"), puce("@net", "Netplay testé"),
     puce("@a_faire", "À faire"), puce("@en_cours", "En cours"), puce("@fini", "Finis"),
     collections.map((c) => puce("#" + c, "📁 " + c)), etiquettes.map((e) => puce("%" + e, "🏷 " + e))));
-  v.append(mosaique(filtrees()));
-  const series = seriesDe(fiches);
-  if (series.length) {
-    v.append(el("h3", {}, "Séries"));
-    for (const [nom, jeux] of series) v.append(el("div", { style: "margin-bottom:10px" }, el("b", {}, `${nom} (${jeux.length})`), rangee(jeux)));
+  const liste = filtrees();
+  if (modeBiblio === "liste") v.append(listeJeux(liste));
+  else if (modeBiblio === "frise") v.append(frise(liste));
+  else v.append(mosaique(liste));
+  if (modeBiblio === "grille" && !filtre) {
+    const series = seriesDe(fiches);
+    if (series.length) {
+      v.append(el("h3", {}, "Séries"));
+      for (const [nom, jeux] of series) v.append(el("div", { style: "margin-bottom:10px" }, el("b", {}, `${nom} (${jeux.length})`), rangee(jeux)));
+    }
   }
 }
+// La vue liste : une ligne par jeu, triable d'un coup d'œil.
+function listeJeux(liste) {
+  const der = new Map();
+  for (const p of historique || []) { const k = `${p.console}/${p.titre}`; der.set(k, Math.max(der.get(k) || 0, p.debut_ms)); }
+  return el("div", { class: "liste-jeux" },
+    el("div", { class: "rangee-liste entete" }, el("span", {}), el("span", {}, "Titre"), el("span", {}, "Console"), el("span", {}, "Sortie"), el("span", {}, "Joueurs"), el("span", {}, "Temps"), el("span", {}, "Dernière partie")),
+    liste.map((f) => el("button", { class: "rangee-liste", style: `--c:${COULEUR[f.console] || "var(--accent)"}`, onclick: () => ouvrirFiche(f) },
+      el("span", { class: "vignette" }, f.jaquette ? el("img", { src: f.jaquette, alt: "", loading: "lazy", onerror: (e) => e.target.remove() }) : null),
+      el("span", { class: "nom" }, f.titre, ETATS_JEU[f.perso?.statut] ? el("small", {}, ETATS_JEU[f.perso.statut]) : null),
+      el("span", {}, el("span", { class: "point-console" }), " ", f.console_nom),
+      el("span", {}, String(encyclo[cleJeu(f)]?.annee || "—")),
+      el("span", {}, f.joueurs > 1 ? `${f.joueurs}${f.netplay ? " · en ligne" : ""}` : "1"),
+      el("span", {}, duree(f.temps) || "—"),
+      el("span", {}, der.get(`${f.console}/${f.titre}`) ? dateCourte(der.get(`${f.console}/${f.titre}`)) : "—"))));
+}
+// La frise : les jeux rangés par année de sortie, décennie par décennie.
+function frise(liste) {
+  const boite = el("div");
+  const connus = liste.filter((f) => encyclo[cleJeu(f)]?.annee), inconnus = liste.filter((f) => !encyclo[cleJeu(f)]?.annee);
+  if (inconnus.length) {
+    const etatRecherche = el("small", { style: "color:var(--gris)" });
+    boite.append(el("div", { class: "carte", style: "display:flex;gap:12px;align-items:center;margin-bottom:16px" },
+      el("div", { style: "flex:1" }, el("b", {}, `${inconnus.length} jeu${inconnus.length > 1 ? "x" : ""} sans date`), el("small", {}, "SQUAD peut chercher leur année de sortie sur Wikipédia (un jeu par seconde environ)."), etatRecherche),
+      el("button", { class: "p", onclick: (e) => { e.target.disabled = true; etatRecherche.textContent = "Recherche lancée…"; invoke("retro_completer_encyclopedie", { jeux: inconnus.map((f) => [f.console, f.titre]) }).catch((x) => dire(String(x), "erreur")); } }, "Compléter la frise")));
+  }
+  const parAnnee = new Map();
+  for (const f of connus) { const a = encyclo[cleJeu(f)].annee; parAnnee.set(a, [...(parAnnee.get(a) || []), f]); }
+  let decennie = null;
+  for (const a of [...parAnnee.keys()].sort((x, y) => x - y)) {
+    const d = Math.floor(a / 10) * 10;
+    if (d !== decennie) { decennie = d; boite.append(el("div", { class: "decennie" }, `Années ${String(d).slice(2)}`)); }
+    boite.append(el("div", { class: "annee" }, el("div", { class: "repere" }, el("b", {}, String(a)), el("small", {}, `${parAnnee.get(a).length} jeu${parAnnee.get(a).length > 1 ? "x" : ""}`)), rangee(parAnnee.get(a))));
+  }
+  if (!connus.length && !inconnus.length) boite.append(el("div", { class: "vide" }, "Aucun jeu ne correspond."));
+  return boite;
+}
+listen("retro-encyclopedie", async ({ payload }) => {
+  if (!payload.fini) { if (payload.fait % 10 === 0 || payload.fait === payload.total) dire(`Encyclopédie : ${payload.fait} / ${payload.total} jeux cherchés…`); return; }
+  await chargerEncyclo();
+  dire(payload.erreur ? payload.erreur : `Encyclopédie à jour : ${payload.trouves ?? 0} jeu${(payload.trouves ?? 0) > 1 ? "x" : ""} trouvé${(payload.trouves ?? 0) > 1 ? "s" : ""}.`, payload.erreur ? "erreur" : "ok");
+  if (vue === "bibliotheque" && $("#voile").hidden) dessiner();
+});
 function filtrees() {
   const f = filtre;
+  const intelligente = f?.startsWith("!") ? collectionsIntelligentes().find((c) => c.id === f) : null;
   return fiches.filter((x) => {
     if (!f) return true;
     if (f === "@2") return x.joueurs >= 2;
@@ -813,6 +1139,7 @@ function filtrees() {
     if (f.startsWith("@")) return x.perso?.statut === f.slice(1);
     if (f.startsWith("#")) return (x.perso?.collections || []).includes(f.slice(1));
     if (f.startsWith("%")) return (x.perso?.etiquettes || []).includes(f.slice(1));
+    if (f.startsWith("!")) return intelligente ? intelligente.test(x) : true;
     return x.console === f;
   });
 }
@@ -866,8 +1193,8 @@ function vueConsole(v) {
   v.append(mosaique(liste));
 }
 
-function ligneJeu(f) {
-  const choix = el("select", {}, f.variantes.map((x) => el("option", { value: x.chemin }, `${x.mod_installe ? "MOD · " : ""}${REGIONS[x.region] || "?"} · ${x.nom}`)));
+function ligneJeu(f, surChoix = null, choisie = null) {
+  const choix = el("select", { onchange: (e) => surChoix?.(e.target.value) }, f.variantes.map((x) => el("option", { value: x.chemin, selected: x.chemin === choisie }, `${x.mod_installe ? "MOD · " : ""}${REGIONS[x.region] || "?"} · ${x.nom}`)));
   const statut = { parfait: "ok", bugs_connus: "att", injouable: "err" }[f.statut] || "";
   const zoneMods = el("div", { style: "width:100%;display:none" });
   return el("div", {},
@@ -937,9 +1264,12 @@ async function vuePlaza(v) {
       texte: p.room_lien ? `room ouverte : ${p.room_titre} (${p.room_joueurs}/${p.room_places})` : p.titre ? `joue à ${p.titre}` : "en ligne sur SQUAD" });
   }
   for (const c of croises.slice(0, 14)) if (!deja.has(c.pseudo.toLowerCase())) habitants.push({ pseudo: c.pseudo, avatar: c.avatar, absent: true, texte: `vu ${ilYa(c.vu)}${c.jeu ? " · " + c.jeu : ""}`, croise: c });
-  v.append(el("h2", {}, "Plaza"));
+  const enLigne = habitants.filter((h) => h.present).length;
+  v.append(el("div", { class: "ligne", style: "margin:0 0 14px" }, el("h2", { style: "margin:0;flex:1" }, "La Plaza"),
+    el("span", { class: enLigne ? "en-ligne" : "", style: enLigne ? "" : "color:var(--gris);font-size:12px" }, enLigne ? `${enLigne} en ligne` : "personne en ligne"),
+    el("button", { class: "p", onclick: () => aller("room") }, room ? "Ma room" : "Ouvrir une room")));
   const scene = el("div", { class: "plaza" }, el("div", { class: "bulle-fond", style: "width:180px;height:180px;left:8%;top:-40px" }), el("div", { class: "bulle-fond", style: "width:120px;height:120px;right:12%;top:30px" }), el("div", { class: "sol" }));
-  const infos = el("div", { class: "carte", style: "margin-top:12px" }, el("small", {}, "Clique sur quelqu'un."));
+  const infos = el("div", { class: "panneau", style: "margin-top:12px" }, el("small", { style: "color:var(--gris)" }, "Clique sur quelqu'un."));
   const etres = habitants.map((h, i) => {
     const b = el("button", { class: "habitant" + (h.moi ? " moi" : "") + (h.absent ? " absent" : ""), title: h.texte, onclick: () => montrer(h) },
       el("span", { class: "nom" }, h.pseudo), avatar(h.avatar, h.moi ? 104 : 88));
@@ -955,7 +1285,10 @@ async function vuePlaza(v) {
         : h.croise ? el("button", { class: "p", onclick: () => { if (h.croise.jeu) { const f = fiches.find((x) => x.titre.toLowerCase() === h.croise.jeu.toLowerCase()); if (f) roomJeu = f.variantes[0].chemin; } aller("room"); dire(`Ouvre la room puis envoie le lien à ${h.pseudo}.`); } }, "L'inviter à jouer")
         : el("button", { class: "b", onclick: () => aller("room") }, "Voir la room")));
   }
-  v.append(scene, infos,
+  const bande = el("div", { class: "plaza-bande" }, habitants.filter((h) => !h.moi).map((h) => el("div", { class: "membre", style: h.absent ? "opacity:.7" : "" },
+    el("span", { class: "rond-av" + (h.present ? " actif" : "") }, avatar(h.avatar, 34)), el("span", { class: "qui" }, el("b", {}, h.pseudo), el("small", {}, h.texte)),
+    h.pote?.room_lien ? el("button", { class: "p", onclick: () => rejoindreLien(h.pote.room_lien) }, "Rejoindre") : el("button", { class: "b", onclick: () => montrer(h) }, "Voir"))));
+  v.append(scene, infos, ...(habitants.length > 1 ? [bande] : []),
     el("p", { style: "color:var(--gris);font-size:12px" }, squad.length ? "La plaza montre toi, ta room, la bande connectée à SQUAD//LOG (en direct) et les potes croisés en ligne." : "La plaza montre toi, ta room et les potes croisés en ligne. Ouvre SQUAD//RETRO depuis l'app SQUAD connectée pour voir la bande en direct."));
   const bouger = () => {
     for (const e of etres) {
@@ -1359,7 +1692,7 @@ listen("retro-partie", ({ payload }) => {
   if (payload.en_cours) {
     // Rappel de pause au bout de 2 h de jeu.
     rappel = setTimeout(() => { dire(`Ça fait 2 h que tu joues à ${payload.titre} : pense à faire une pause, boire un verre d'eau.`, "ok"); son("entrer"); }, 2 * 3600 * 1000);
-  } else { dire(`Partie de ${payload.titre} terminée.`); scanner(); }
+  } else { dire(`Partie de ${payload.titre} terminée.`); historique = null; scanner().then(() => bilanLabo(payload.titre)); }
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") fermerVoile(); });
 

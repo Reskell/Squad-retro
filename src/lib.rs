@@ -63,6 +63,7 @@ pub mod profil;
 pub mod rangement;
 pub mod region;
 pub mod relais;
+pub mod reprises;
 pub mod retroarch;
 pub mod room_reseau;
 pub mod sauvegarde;

@@ -7,6 +7,12 @@
   ],
   "permissions": [
     "core:default",
+    "allow-retro-historique",
+    "allow-retro-points-de-reprise",
+    "allow-retro-lancer-depuis",
+    "allow-retro-encyclopedie",
+    "allow-retro-encyclopedie-resumes",
+    "allow-retro-completer-encyclopedie",
     "allow-retro-log-etat",
     "allow-retro-log-connecter",
     "allow-retro-log-deconnecter",

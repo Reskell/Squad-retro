@@ -4,6 +4,12 @@ fn main() {
     tauri_build::try_build(
         tauri_build::Attributes::new()
             .app_manifest(tauri_build::AppManifest::new().commands(&[
+                "retro_historique",
+                "retro_points_de_reprise",
+                "retro_lancer_depuis",
+                "retro_encyclopedie",
+                "retro_encyclopedie_resumes",
+                "retro_completer_encyclopedie",
                 "retro_log_etat",
                 "retro_log_connecter",
                 "retro_log_deconnecter",

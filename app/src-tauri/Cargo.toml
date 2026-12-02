@@ -37,6 +37,8 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 # Connexion à SQUAD//LOG (PKCE) : empreinte du vérificateur.
 sha2 = "0.10"
 getrandom = "0.3"
+# Les captures des points de reprise, envoyées à la page en data: URL.
+base64 = "0.22"
 # Les manettes, pour l'assistant de configuration et la navigation au pad.
 gilrs = "0.11"
 # Le serveur local : téléphone comme manette, overlay OBS (et son QR code).
