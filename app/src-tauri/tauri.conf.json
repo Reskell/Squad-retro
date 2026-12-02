@@ -1,0 +1,52 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "SQUAD RETRO",
+  "mainBinaryName": "squad-retro",
+  "version": "0.2.0",
+  "identifier": "fr.squad.retro",
+  "build": {
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": null
+    },
+    "withGlobalTauri": true
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "SQUAD",
+    "shortDescription": "Tes émulateurs réunis, seul ou avec ta bande",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "createUpdaterArtifacts": true,
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["French", "English"]
+      }
+    }
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["squadretro"]
+      }
+    },
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDA3MjZGRDVCQUJFRjU4QTIKUldTaVdPK3JXLzBtQjhWaDg4d2lNOXJ6N2NaWHhYYUNhU1MyTFZQV0hvbmc2d3BqUDRSM3U1VVcK",
+      "endpoints": [
+        "https://github.com/Reskell/Squad-retro/releases/download/appli/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

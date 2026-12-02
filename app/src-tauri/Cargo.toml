@@ -1,0 +1,57 @@
+[package]
+name = "squad-retro-app"
+version = "0.2.0"
+description = "SQUAD//RETRO : l'appli qui regroupe les émulateurs, seule ou branchée à SQUAD//LOG"
+edition = "2021"
+license = "MIT"
+publish = false
+
+# L'appli a son propre espace de travail : le moteur, à la racine du dépôt,
+# reste une bibliothèque indépendante.
+[workspace]
+
+[lib]
+name = "squad_retro_app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "squad-retro"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri-plugin-opener = "2"
+tauri-plugin-updater = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-global-shortcut = "2"
+# Les liens squadretro:// ouvrent l'appli (et l'instance déjà ouverte reçoit le lien).
+tauri-plugin-deep-link = "2"
+tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+# Connexion à SQUAD//LOG (PKCE) : empreinte du vérificateur.
+sha2 = "0.10"
+getrandom = "0.3"
+# Les manettes, pour l'assistant de configuration et la navigation au pad.
+gilrs = "0.11"
+# Le serveur local : téléphone comme manette, overlay OBS (et son QR code).
+tiny_http = "0.12"
+qrcode = { version = "0.15", default-features = false, features = ["svg"] }
+# Le moteur, juste à côté dans le même dépôt.
+squad_retro = { path = "../.." }
+
+[target.'cfg(windows)'.dependencies]
+# Les manettes Xbox virtuelles des téléphones (pilote ViGEmBus).
+vigem-client = "0.1.4"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+codegen-units = 1
+lto = true

@@ -1,0 +1,48 @@
+# Une vraie version de l'appli SQUAD//RETRO : pousser une étiquette
+# « appli-vX.Y.Z » (la même version que app/src-tauri/tauri.conf.json).
+# Le .exe est signé pour la mise à jour automatique, et latest.json est
+# recopié dans la publication fixe « appli », que l'appli installée consulte.
+name: Publier l'appli
+
+on:
+  push:
+    tags: ['appli-v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './app/src-tauri -> target'
+      - run: npm ci
+        working-directory: app
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+        with:
+          projectPath: app
+          tagName: ${{ github.ref_name }}
+          releaseName: SQUAD//RETRO ${{ github.ref_name }}
+          releaseBody: Télécharge SQUAD.RETRO_…_x64-setup.exe ci-dessous. Une fois installée, l'appli se met à jour toute seule.
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true
+      - name: Recopier latest.json dans la publication « appli »
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download "${{ github.ref_name }}" -p latest.json -D maj
+          gh release view appli >/dev/null 2>&1 || gh release create appli --prerelease --title "SQUAD//RETRO : mises à jour" --notes "Fichier consulté par l'appli installée pour se mettre à jour. Ne pas supprimer."
+          gh release upload appli maj/latest.json --clobber

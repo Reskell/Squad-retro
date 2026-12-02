@@ -1,0 +1,84 @@
+# L'appli SQUAD//RETRO (dossier app/) : vérifiée à chaque envoi, et un .exe
+# de test publié en « pré-version » à chaque envoi sur main qui la touche.
+# Les vraies versions (avec mise à jour automatique) : appli-publier.yml.
+name: Appli
+
+on:
+  push:
+    paths: ['app/**', 'src/**', 'Cargo.toml', '.github/workflows/appli.yml']
+  pull_request:
+    paths: ['app/**', 'src/**', 'Cargo.toml']
+
+concurrency:
+  group: appli-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  verifier:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: app/src-tauri
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './app/src-tauri -> target'
+      # Sous Windows, l'exécutable de test d'une appli Tauri ne démarre pas
+      # sans le manifeste de l'appli : on le compile seulement ici, les tests
+      # tournent sous Linux (job suivant).
+      - run: cargo test --no-run
+      - run: cargo clippy --all-targets -- -D warnings
+
+  tests-linux:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app/src-tauri
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libudev-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './app/src-tauri -> target'
+      - run: cargo test
+
+  exe-de-test:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [verifier, tests-linux]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './app/src-tauri -> target'
+          key: exe-de-test
+      - run: npm ci
+        working-directory: app
+      # Pas d'artefacts de mise à jour pour un .exe de test (ils demandent la
+      # clé de signature, réservée aux vraies versions).
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: app
+          args: --config '{"bundle":{"createUpdaterArtifacts":false}}'
+          tagName: appli-test-${{ github.run_number }}
+          releaseName: SQUAD//RETRO (test n°${{ github.run_number }})
+          releaseBody: >-
+            Version de test de l'appli SQUAD//RETRO. Télécharge
+            SQUAD.RETRO_…_x64-setup.exe ci-dessous et lance-le. Elle s'installe à
+            côté de l'appli SQUAD, sans la toucher.
+          releaseDraft: false
+          prerelease: true

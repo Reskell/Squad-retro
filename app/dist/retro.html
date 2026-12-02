@@ -1,0 +1,1733 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<title>SQUAD//RETRO</title>
+<!-- SQUAD//RETRO : la fenêtre locale de l'app, pensée comme le menu d'une
+     console (profils avec avatar, accueil en jaquettes, plaza, réglages en
+     tuiles). Elle ne dépend pas du site : c'est aussi la base de l'app
+     publique. Toute la logique est dans le moteur (dépôt Squad-retro), appelée
+     via les commandes retro_* (src-tauri/src/retro.rs). Aucun graphisme
+     d'éditeur n'est livré : avatars et icônes sont dessinés ici, les jaquettes
+     viennent de bases publiques au moment de l'affichage. -->
+<style>
+  /* RETRO FUTURE : 85 % de surfaces sombres, le violet pour les actions et la
+     sélection, le vert pour les statuts vraiment positifs, la couleur des
+     consoles en simple accent. */
+  :root { --accent:#8257ff; --accent2:color-mix(in srgb, var(--accent) 55%, #fff); --fond:#090b12; --carte:#131725; --carte2:#1b2032; --bord:#242a3f; --texte:#f2f3fa; --gris:#9299ab; --ok:#43d6a0; --attention:#f5b342; --erreur:#ff6b6b; --rayon:14px;
+    --ombre:0 10px 30px rgba(0,0,0,.35); }
+  body.clair { --fond:#eef0f7; --carte:#ffffff; --carte2:#e8ebf4; --bord:#d6dbe8; --texte:#141826; --gris:#5d6578; --ombre:0 8px 22px rgba(20,24,38,.12); }
+  * { box-sizing:border-box; }
+  body { margin:0; color:var(--texte); font:14px/1.45 system-ui,"Segoe UI",sans-serif; display:grid; grid-template-columns:244px 1fr; height:100vh; overflow:hidden;
+    background:radial-gradient(900px 500px at 12% -10%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%), radial-gradient(700px 500px at 100% 110%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%), var(--fond); }
+  body.tv { zoom:1.3; }
+  ::-webkit-scrollbar { width:10px; height:10px; } ::-webkit-scrollbar-thumb { background:var(--carte2); border-radius:10px; border:2px solid var(--fond); } ::-webkit-scrollbar-track { background:transparent; }
+  aside { border-right:1px solid var(--bord); padding:20px 12px 14px; display:flex; flex-direction:column; gap:2px; overflow:auto; background:color-mix(in srgb, var(--carte) 55%, var(--fond)); }
+  .marque { margin:0 8px 22px; }
+  h1 { font-size:19px; letter-spacing:.06em; margin:0; font-weight:800; }
+  h1 span { color:var(--accent); text-shadow:0 0 14px color-mix(in srgb, var(--accent) 70%, transparent); }
+  .marque small { display:block; font-size:9.5px; letter-spacing:.2em; white-space:nowrap; color:var(--gris); margin-top:3px; }
+  h2 { font-size:20px; margin:0 0 12px; }
+  h3 { font-size:12px; margin:26px 0 12px; color:var(--gris); font-weight:700; text-transform:uppercase; letter-spacing:.12em; }
+  .titre-section { display:flex; align-items:center; gap:10px; margin:26px 0 12px; min-height:28px; }
+  .titre-section h3 { margin:0; flex:1; }
+  .lien { background:none; border:0; color:var(--accent2); cursor:pointer; font:inherit; font-size:13px; padding:4px 6px; border-radius:8px; }
+  .lien:hover { text-decoration:underline; }
+  .rubrique { font-size:10.5px; letter-spacing:.16em; color:var(--gris); font-weight:700; margin:18px 12px 6px; }
+  .nav { background:none; border:0; color:color-mix(in srgb, var(--texte) 82%, var(--gris)); text-align:left; padding:9px 12px; border-radius:10px; cursor:pointer; font:inherit; display:flex; align-items:center; gap:11px; position:relative; }
+  .nav svg { width:18px; height:18px; flex:none; opacity:.8; }
+  .nav:hover, .nav:focus-visible { background:var(--carte2); color:var(--texte); outline:none; }
+  .nav.active { background:color-mix(in srgb, var(--accent) 20%, transparent); color:var(--texte); font-weight:600; }
+  .nav.active::before { content:""; position:absolute; left:-12px; top:8px; bottom:8px; width:3px; border-radius:3px; background:var(--accent); box-shadow:0 0 12px var(--accent); }
+  .nav.active svg { opacity:1; color:var(--accent2); }
+  .nav small { color:var(--gris); margin-left:auto; font-variant-numeric:tabular-nums; }
+  .nav .nom-console { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .point-console { width:9px; height:9px; border-radius:50%; background:var(--c); flex:none; box-shadow:0 0 8px color-mix(in srgb, var(--c) 70%, transparent); }
+  .point-console.non { background:transparent; border:2px solid var(--c); box-shadow:none; }
+  .pastille { width:8px; height:8px; border-radius:50%; background:var(--ok); flex:none; }
+  .pastille.non { background:var(--attention); }
+  .sep { height:1px; background:var(--bord); margin:10px 6px; }
+  .pied-nav { margin-top:auto; padding-top:12px; display:flex; flex-direction:column; gap:2px; }
+  #moi { display:flex; align-items:center; gap:10px; background:var(--carte); border:1px solid var(--bord); border-radius:14px; padding:8px 10px; cursor:pointer; color:var(--texte); font:inherit; text-align:left; margin-top:10px; }
+  #moi:hover { border-color:color-mix(in srgb, var(--accent) 60%, var(--bord)); }
+  #moi .qui-suis-je { flex:1; min-width:0; }
+  #moi b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #moi small { color:var(--ok); font-size:12px; }
+  #moi .rond-av { width:38px; height:38px; border-radius:50%; background:var(--carte2); overflow:hidden; display:flex; align-items:flex-start; justify-content:center; flex:none; }
+  main { display:flex; flex-direction:column; min-width:0; min-height:0; }
+  header { padding:14px 28px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .champ-recherche { flex:1; min-width:200px; position:relative; }
+  .champ-recherche svg { position:absolute; left:13px; top:50%; transform:translateY(-50%); width:16px; height:16px; color:var(--gris); pointer-events:none; }
+  input, select { background:var(--carte); color:var(--texte); border:1px solid var(--bord); border-radius:10px; padding:8px 10px; font:inherit; }
+  input:focus, select:focus, button:focus-visible, .tuile:focus-visible, .jaq:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  #recherche { width:100%; padding:10px 14px 10px 38px; border-radius:12px; }
+  button.b { background:var(--carte); border:1px solid var(--bord); color:var(--texte); padding:8px 14px; border-radius:10px; cursor:pointer; font:inherit; }
+  button.b:hover, a.b:hover { border-color:color-mix(in srgb, var(--accent) 65%, var(--bord)); }
+  button.p { background:var(--accent); border:0; color:#fff; padding:9px 20px; border-radius:10px; cursor:pointer; font:inherit; font-weight:600; box-shadow:0 6px 18px color-mix(in srgb, var(--accent) 35%, transparent); }
+  button.p:hover { filter:brightness(1.1); }
+  button.p.gros { padding:13px 30px; font-size:16px; border-radius:12px; letter-spacing:.04em; }
+  button.rond { width:42px; height:42px; padding:0; border-radius:12px; display:inline-flex; align-items:center; justify-content:center; font-size:17px; }
+  button:disabled { opacity:.45; cursor:default; }
+  #heure { color:var(--gris); font-variant-numeric:tabular-nums; min-width:44px; text-align:right; }
+  #message { padding:0 28px; min-height:24px; color:var(--gris); }
+  #message.erreur { color:var(--erreur); } #message.ok { color:var(--ok); }
+  #vue { overflow:auto; padding:6px 28px 40px; flex:1; }
+  .grille { display:grid; gap:8px; }
+  .jeu { background:var(--carte); border:1px solid var(--bord); border-radius:var(--rayon); padding:12px 16px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .jeu .titre { font-weight:600; flex:1; min-width:200px; }
+  .jeu .titre small { display:block; color:var(--gris); font-weight:400; font-size:12px; }
+  .badge { font-size:11px; padding:2px 8px; border-radius:20px; background:var(--carte2); color:var(--gris); margin-right:4px; white-space:nowrap; }
+  .badge.ok { color:var(--ok); } .badge.att { color:var(--attention); } .badge.err { color:var(--erreur); }
+  .cartes { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:10px; }
+  .carte { background:var(--carte); border:1px solid var(--bord); border-radius:var(--rayon); padding:14px; }
+  .carte b { display:block; margin-bottom:4px; }
+  .carte small { color:var(--gris); }
+  .vide { color:var(--gris); padding:30px 0; }
+  .ligne { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:8px 0; }
+  .ligne label { color:var(--gris); min-width:150px; }
+  code { font-size:12px; color:var(--gris); word-break:break-all; }
+  pre { background:var(--carte); border:1px solid var(--bord); border-radius:10px; padding:12px; white-space:pre-wrap; font-size:12px; }
+  .barre { height:8px; background:var(--carte2); border-radius:8px; overflow:hidden; margin:8px 0; }
+  .barre div { height:100%; background:var(--accent); width:0; transition:width .3s; }
+
+  /* Avatars */
+  .avatar { display:inline-block; line-height:0; flex:none; }
+  .avatar svg { display:block; }
+
+  body.calme { background:var(--fond); }
+  /* Accueil : la bannière « Reprendre » (fond : la jaquette floutée du jeu) */
+  .bandeau { position:relative; overflow:hidden; display:grid; grid-template-columns:168px 1fr; gap:28px; align-items:center; border:1px solid var(--bord); border-radius:22px; padding:26px 28px; min-height:236px;
+    background:linear-gradient(110deg, color-mix(in srgb, var(--c, var(--accent)) 30%, var(--carte)) 0%, var(--carte) 75%); box-shadow:var(--ombre); }
+  .bandeau .flou { position:absolute; inset:-40px; background-size:cover; background-position:center; filter:blur(38px) saturate(1.3); opacity:.45; z-index:0; }
+  .bandeau::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg, color-mix(in srgb, var(--fond) 35%, transparent), color-mix(in srgb, var(--fond) 80%, transparent)); z-index:0; }
+  .bandeau > :not(.flou) { position:relative; z-index:1; }
+  .bandeau .jaq { box-shadow:0 14px 34px rgba(0,0,0,.5); }
+  .bandeau .surtitre { font-size:11px; letter-spacing:.2em; font-weight:700; color:var(--accent2); text-transform:uppercase; }
+  .bandeau .grand { font-size:34px; font-weight:800; margin:6px 0 6px; line-height:1.1; letter-spacing:-.01em; }
+  .bandeau .meta { color:color-mix(in srgb, var(--texte) 75%, var(--gris)); display:flex; gap:8px; flex-wrap:wrap; font-size:13px; }
+  .bandeau .meta span + span::before { content:"•"; margin-right:8px; color:var(--gris); }
+  .bandeau .actions { display:flex; gap:10px; align-items:center; margin-top:20px; flex-wrap:wrap; }
+  .bandeau .actions button.b { background:color-mix(in srgb, var(--carte) 70%, transparent); backdrop-filter:blur(8px); }
+  .bandeau > .carrousel { position:absolute; right:20px; bottom:16px; display:flex; align-items:center; gap:8px; color:var(--gris); font-size:12px; font-variant-numeric:tabular-nums; z-index:2; }
+  .carrousel button { width:30px; height:30px; padding:0; border-radius:50%; }
+  .mini { display:flex; gap:14px; overflow:auto; padding:2px 2px 8px; scroll-snap-type:x proximity; }
+  .mini > .jaq { width:138px; flex:none; scroll-snap-align:start; }
+
+  /* Accueil : deux colonnes (consoles, la bande) */
+  .deux-colonnes { display:grid; grid-template-columns:minmax(0,1fr) 330px; gap:24px; align-items:start; }
+  @media (max-width:1100px) { .deux-colonnes { grid-template-columns:1fr; } }
+  .panneau { background:var(--carte); border:1px solid var(--bord); border-radius:18px; padding:16px; }
+  .panneau .entete { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+  .panneau .entete b { flex:1; font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--gris); }
+  .en-ligne { color:var(--ok); font-size:12px; display:flex; align-items:center; gap:6px; }
+  .en-ligne::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--ok); box-shadow:0 0 8px var(--ok); }
+  .membre { display:flex; align-items:center; gap:10px; padding:8px 4px; border-top:1px solid var(--bord); }
+  .membre:first-of-type { border-top:0; }
+  .membre .rond-av { width:36px; height:36px; border-radius:50%; background:var(--carte2); overflow:hidden; display:flex; justify-content:center; flex:none; position:relative; }
+  .membre .rond-av.actif { box-shadow:0 0 0 2px var(--ok); }
+  .membre .qui { flex:1; min-width:0; text-align:left; }
+  .membre .qui b { display:block; font-size:13px; }
+  .membre .qui small { color:var(--gris); font-size:12px; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .membre button { padding:6px 12px; font-size:12px; }
+
+  /* Tuiles (consoles, réglages, profils) */
+  .tuiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(168px,1fr)); gap:12px; }
+  .tuile { position:relative; overflow:hidden; border:1px solid var(--bord); border-radius:16px; padding:16px; min-height:104px; text-align:left; cursor:pointer; color:var(--texte); font:inherit; display:flex; flex-direction:column; justify-content:space-between;
+    background:linear-gradient(150deg, color-mix(in srgb, var(--c, var(--accent)) 26%, var(--carte)) 0%, var(--carte) 62%); transition:transform .12s, border-color .12s; }
+  .tuile::before { content:""; position:absolute; left:0; top:0; right:0; height:3px; background:var(--c, var(--accent)); box-shadow:0 0 16px var(--c, var(--accent)); }
+  .tuile:hover, .tuile:focus-visible { transform:translateY(-3px); border-color:color-mix(in srgb, var(--c, var(--accent)) 60%, var(--bord)); }
+  .tuile b { font-size:16px; overflow-wrap:anywhere; }
+  .tuile small { color:var(--gris); }
+  .tuile .icone { position:absolute; right:12px; top:12px; opacity:.9; }
+  .tuile .pile { display:flex; margin-top:10px; }
+  .tuile .pile img { width:26px; height:38px; object-fit:cover; border-radius:4px; border:1px solid var(--bord); margin-right:-8px; box-shadow:0 2px 6px rgba(0,0,0,.4); }
+  .tuile.neutre { --c:var(--gris); }
+  .tuile.neutre::before { display:none; }
+  .tuile.choisie { outline:3px solid var(--accent); outline-offset:2px; }
+
+  /* Jaquettes : format 2:3, titre dessous */
+  .filtres { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px; }
+  .filtres button { border-radius:20px; padding:6px 14px; font-size:13px; }
+  .filtres button.actif { background:color-mix(in srgb, var(--accent) 22%, var(--carte)); color:var(--texte); border-color:var(--accent); }
+  .mosaique { display:grid; grid-template-columns:repeat(auto-fill,minmax(148px,1fr)); gap:22px 18px; }
+  .jaq { position:relative; display:flex; flex-direction:column; gap:8px; cursor:pointer; background:none; border:0; padding:0; color:var(--texte); font:inherit; text-align:left; border-radius:12px; }
+  .jaq .couv { position:relative; aspect-ratio:2/3; border-radius:12px; overflow:hidden; background:linear-gradient(160deg, color-mix(in srgb, var(--c, var(--accent)) 70%, var(--carte2)), color-mix(in srgb, var(--c, var(--accent)) 25%, #000)); box-shadow:0 6px 18px rgba(0,0,0,.35); transition:transform .15s, box-shadow .15s; }
+  .jaq:hover .couv, .jaq:focus-visible .couv { transform:translateY(-4px) scale(1.03); box-shadow:0 14px 30px rgba(0,0,0,.5), 0 0 0 2px color-mix(in srgb, var(--accent) 70%, transparent); }
+  .jaq:focus-visible { outline:none; }
+  .jaq img { width:100%; height:100%; object-fit:cover; display:block; }
+  .jaq .jaq-titre { font-size:13px; font-weight:600; line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .jaq .jaq-sous { font-size:11.5px; color:var(--gris); margin-top:-6px; display:flex; align-items:center; gap:6px; }
+  .jaq .jaq-sous::before { content:""; width:6px; height:6px; border-radius:50%; background:var(--c, var(--accent)); }
+  .jaq .couv .titre-sur { position:absolute; inset:0; display:none; align-items:center; justify-content:center; text-align:center; padding:12px; font-weight:700; font-size:14px; color:#fff; text-shadow:0 1px 6px rgba(0,0,0,.6); }
+  .jaq.sans .couv .titre-sur { display:flex; }
+  .jaq .point { position:absolute; top:8px; right:8px; font-size:10px; font-weight:700; letter-spacing:.04em; color:#06140e; background:var(--ok); border-radius:20px; padding:2px 7px; }
+  .jaq .etat-jeu { position:absolute; left:8px; bottom:8px; font-size:10.5px; font-weight:600; color:#fff; background:rgba(9,11,18,.75); backdrop-filter:blur(4px); border-radius:20px; padding:2px 8px; }
+  .jaq.nue { gap:0; cursor:default; }
+  /* Panneaux par-dessus (profils, fiche d'un jeu) */
+  .voile { position:fixed; inset:0; background:color-mix(in srgb, var(--fond) 92%, transparent); backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; z-index:10; padding:30px; overflow:auto; }
+  .voile[hidden] { display:none; }
+  .boite { background:var(--carte); border:1px solid var(--bord); border-radius:22px; padding:24px; width:min(820px,100%); max-height:100%; overflow:auto; }
+  .qui { text-align:center; }
+  .qui h2 { font-size:26px; margin:10px 0 24px; }
+  .profils { display:flex; gap:20px; justify-content:center; flex-wrap:wrap; }
+  .profil { background:none; border:0; color:var(--texte); font:inherit; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:8px; padding:10px; border-radius:18px; width:130px; }
+  .profil .rond { width:110px; height:110px; border-radius:50%; background:var(--carte2); display:flex; align-items:center; justify-content:center; overflow:hidden; border:3px solid transparent; }
+  .profil:hover .rond, .profil:focus-visible .rond { border-color:var(--accent); }
+  .profil:focus-visible { outline:none; }
+  .profil .plus { font-size:46px; color:var(--gris); }
+  .profil small { color:var(--gris); }
+  .fiche { display:grid; grid-template-columns:200px 1fr; gap:22px; }
+  .fiche .jaq { cursor:default; }
+
+  /* Créateur d'avatar */
+  .createur { display:grid; grid-template-columns:220px 1fr; gap:24px; align-items:start; }
+  .createur .apercu { background:var(--carte2); border-radius:20px; display:flex; justify-content:center; padding:10px; }
+  .choix { display:grid; grid-template-columns:110px 1fr; gap:8px 12px; align-items:center; }
+  .choix > span { color:var(--gris); }
+  .fleches { display:flex; align-items:center; gap:8px; }
+  .fleches b { min-width:96px; text-align:center; font-weight:500; }
+  .nuancier { display:flex; gap:6px; flex-wrap:wrap; }
+  .nuance { width:26px; height:26px; border-radius:50%; border:2px solid var(--bord); cursor:pointer; padding:0; }
+  .nuance.choisie { border-color:var(--texte); transform:scale(1.15); }
+
+  /* Plaza */
+  .plaza { position:relative; height:330px; border-radius:22px; overflow:hidden; border:1px solid var(--bord);
+    background:linear-gradient(color-mix(in srgb, var(--accent) 30%, #10142a), color-mix(in srgb, var(--accent) 10%, var(--fond)) 70%); }
+  .plaza .sol { position:absolute; inset:auto 0 0 0; height:92px; background:linear-gradient(color-mix(in srgb, var(--accent) 22%, var(--carte2)), var(--carte)); border-top:2px solid color-mix(in srgb, var(--accent) 40%, transparent); }
+  .plaza .bulle-fond { position:absolute; border-radius:50%; background:color-mix(in srgb, #fff 8%, transparent); }
+  .habitant { position:absolute; bottom:30px; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; cursor:pointer; background:none; border:0; color:var(--texte); font:inherit; padding:0; transition:opacity .3s; }
+  .habitant .nom { font-size:12px; font-weight:600; background:var(--carte); border:1px solid var(--bord); border-radius:12px; padding:2px 8px; margin-bottom:4px; white-space:nowrap; }
+  .habitant.moi .nom { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .habitant.absent { opacity:.55; }
+  .habitant .avatar { animation:marche .6s ease-in-out infinite alternate; animation-play-state:paused; }
+  .habitant.bouge .avatar { animation-play-state:running; }
+  .habitant.gauche .avatar svg { transform:scaleX(-1); }
+  @keyframes marche { from { transform:translateY(0); } to { transform:translateY(-4px); } }
+
+  /* Fiche : onglets */
+  .onglets { display:flex; gap:6px; margin:6px 0 12px; flex-wrap:wrap; }
+  .onglets button.actif { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .statuts button.actif { background:var(--accent); color:#fff; border-color:var(--accent); }
+  textarea { width:100%; min-height:80px; background:var(--fond); color:var(--texte); border:1px solid var(--bord); border-radius:10px; padding:8px 10px; font:inherit; }
+  .etoile { font-size:20px; line-height:1; }
+  .etoile.on { color:#f5b342; }
+  /* Veille, mur de jaquettes, roue */
+  #veille { position:fixed; inset:0; z-index:20; background:#000; overflow:hidden; cursor:none; }
+  #veille[hidden] { display:none; }
+  #veille .defile { display:grid; grid-template-columns:repeat(8, 1fr); gap:14px; padding:14px; animation:monte 120s linear infinite; }
+  #veille .jaq { cursor:none; }
+  #veille .heure { position:fixed; right:30px; bottom:24px; font-size:42px; font-weight:700; color:#fff; text-shadow:0 2px 12px #000; }
+  @keyframes monte { from { transform:translateY(0); } to { transform:translateY(-50%); } }
+  .roue { width:320px; height:320px; border-radius:50%; margin:10px auto; position:relative; border:6px solid var(--accent); transition:transform 4.2s cubic-bezier(.17,.85,.25,1); overflow:hidden; }
+  .roue span { position:absolute; left:50%; top:50%; transform-origin:0 0; font-size:11px; font-weight:600; white-space:nowrap; color:#fff; text-shadow:0 1px 3px #000; }
+  .fleche-roue { text-align:center; font-size:28px; color:var(--accent); margin-bottom:-14px; }
+  .chargement { text-align:center; padding:20px; }
+  .chargement .astuce { color:var(--gris); margin-top:14px; font-style:italic; }
+  /* Stats */
+  .barres { display:grid; gap:6px; }
+  .barres .b2 { display:grid; grid-template-columns:130px 1fr 80px; gap:10px; align-items:center; }
+  .barres .rempli { height:12px; border-radius:6px; background:var(--accent); }
+  .chiffres { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; }
+  .chiffres .carte b { font-size:24px; }
+  /* Chat de la room */
+  .chat { background:var(--fond); border:1px solid var(--bord); border-radius:10px; padding:8px 10px; height:160px; overflow:auto; margin:8px 0; font-size:13px; }
+  .chat b { color:var(--accent); }
+
+  /* Assistant manette */
+  .pad { display:grid; grid-template-columns:repeat(4, minmax(120px,1fr)); gap:8px; margin:12px 0; }
+  .touche { background:var(--carte); border:1px solid var(--bord); border-radius:10px; padding:10px; text-align:center; }
+  .touche.allumee { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .touche small { display:block; color:var(--gris); font-size:11px; margin-top:2px; }
+  .touche.allumee small { color:#fff; }
+  .touche.attend { outline:2px dashed var(--attention); }
+  .compte { font-size:48px; font-weight:700; text-align:center; padding:20px; color:var(--accent); }
+  .places { display:grid; gap:6px; margin:10px 0; }
+  .place { background:var(--carte); border:1px solid var(--bord); border-radius:10px; padding:6px 12px; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .place > span:first-child { display:flex; align-items:center; gap:8px; }
+  /* Assistant de démarrage */
+  .assistant-demarrage h2 { font-size:24px; margin:18px 0 10px; }
+  .assistant-demarrage p { line-height:1.55; }
+  .pas-demarrage { display:flex; gap:6px; flex-wrap:wrap; }
+  .pas-demarrage span { font-size:11.5px; padding:4px 10px; border-radius:20px; background:var(--carte2); color:var(--gris); }
+  .pas-demarrage span.en-cours { background:color-mix(in srgb, var(--accent) 25%, var(--carte2)); color:var(--texte); font-weight:600; }
+  .pas-demarrage span.fait { color:var(--ok); }
+  .liste-demarrage { padding-left:20px; line-height:1.7; }
+</style>
+</head>
+<body>
+<aside>
+  <div class="marque"><h1>SQUAD<span>//</span>RETRO</h1><small>PLAY · SHARE · REMEMBER</small></div>
+  <button class="nav" data-vue="accueil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Accueil</button>
+  <button class="nav" data-vue="bibliotheque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/></svg>Bibliothèque</button>
+  <button class="nav" data-vue="plaza"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15 14.5c3 0 6 1.8 6 5.5"/></svg>Plaza</button>
+  <button class="nav" data-vue="room"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 10h4M8 8v4"/><circle cx="15.5" cy="10.5" r="1"/><circle cx="17.5" cy="12.5" r="1"/><path d="M7 5h10a5 5 0 0 1 5 5v2a5 5 0 0 1-9 3h-2a5 5 0 0 1-9-3v-2a5 5 0 0 1 5-5z"/></svg>Jouer en ligne</button>
+  <button class="nav" data-vue="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Mon profil rétro</button>
+  <div class="rubrique">MES CONSOLES</div>
+  <div id="consoles"></div>
+  <div class="pied-nav">
+    <button class="nav" data-vue="installation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Émulateurs</button>
+    <button class="nav" data-vue="reglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Réglages</button>
+    <button id="moi" title="Changer de profil"></button>
+  </div>
+</aside>
+<main>
+  <header>
+    <div class="champ-recherche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="recherche" placeholder="Rechercher un jeu sur toutes les consoles…" /></div>
+    <select id="hasardJoueurs" title="Jeu au hasard">
+      <option value="1">Au hasard : tous</option><option value="2">2 joueurs et +</option><option value="4">4 joueurs</option>
+    </select>
+    <button class="b" id="hasard">🎲 Au hasard</button>
+    <button class="b" id="dossierJeux" title="Ouvre le dossier de tes jeux (celui de la console affichée)">📁 Mes jeux</button>
+    <button class="b" id="scanner">Rescanner</button>
+    <span id="heure"></span>
+  </header>
+  <div id="message"></div>
+  <div id="vue"></div>
+</main>
+<div class="voile" id="voile" hidden><div class="boite" id="boite"></div></div>
+<div id="veille" hidden></div>
+<script src="retro-en.js"></script>
+<script>
+const { invoke } = window.__TAURI__.core;
+const { listen } = window.__TAURI__.event;
+const REGIONS = { france:"FR", europe:"EU", usa:"US", japon:"JP", monde:"Monde", autre:"?" };
+const NOMS_PAD = { sud:"Bas (A / Croix)", est:"Droite (B / Rond)", ouest:"Gauche (X / Carré)", nord:"Haut (Y / Triangle)", l1:"L1 / LB", r1:"R1 / RB", l2:"L2 / LT", r2:"R2 / RT", l3:"Stick gauche (clic)", r3:"Stick droit (clic)", start:"Start", select:"Select / Back", haut:"Croix haut", bas:"Croix bas", gauche:"Croix gauche", droite:"Croix droite" };
+// Les consoles prioritaires d'abord, chacune avec sa couleur de tuile.
+const ORDRE_CONSOLES = ["gamecube", "wii", "wiiu", "switch", "n64", "snes", "nes", "ps1", "gba", "gb", "nds", "megadrive", "mastersystem", "pcengine", "saturn", "dreamcast", "psp", "ps2", "arcade"];
+// Les consoles toujours affichées ; les autres apparaissent dès qu'elles ont un jeu.
+const PRINCIPALES = ["gamecube", "wii", "wiiu", "switch", "n64", "snes", "nes", "ps1"];
+const COULEUR = { gamecube:"#6a5acd", wii:"#2fa8e0", n64:"#2e9e5b", snes:"#8e7cc3", nes:"#e4002b", ps1:"#7d8590",
+  gb:"#8bac0f", gba:"#5b3fa8", nds:"#3a4a5c", mastersystem:"#c8102e", megadrive:"#1f1f1f", pcengine:"#e5752a", saturn:"#5a6b8c", dreamcast:"#f07a1a", psp:"#2b2b38", ps2:"#1d3f8f", arcade:"#d4a017", wiiu:"#009ac7", switch:"#e60012" };
+let toutesConsoles = false;
+// Nos palettes (aucune n'est la charte d'une marque).
+const PALETTES = { squad:["SQUAD","#8257ff"], corneille:["Corneille","#19b5a5"], indigo:["Indigo","#6a5acd"], ciel:["Ciel","#2fa8e0"], cerise:["Cerise","#e4002b"], lavande:["Lavande","#8e7cc3"], foret:["Forêt","#2e9e5b"], soleil:["Soleil","#f5a623"], braise:["Braise","#ff6b3d"], bonbon:["Bonbon","#ff6fb5"], menthe:["Menthe","#3ecf8e"] };
+let etat = null, fiches = [], vue = "accueil", consoleActive = null, room = null, assistantEnCours = null, filtre = null, panneauReglages = "profil";
+
+const memo = { lire: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, ecrire: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, attrs = {}, ...enfants) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "class") e.className = v;
+    else if (v !== false && v != null) e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of enfants.flat()) if (c != null) e.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return e;
+};
+function dire(t, genre = "") { $("#message").textContent = t; $("#message").className = genre; }
+async function essayer(f, ok) { try { const r = await f(); if (ok) dire(typeof ok === "function" ? ok(r) : ok, "ok"); son("valider"); return r; } catch (e) { dire(String(e), "erreur"); son("erreur"); throw e; } }
+const duree = (s) => s < 60 ? "" : s < 3600 ? `${Math.round(s / 60)} min jouées` : `${(s / 3600).toFixed(1)} h jouées`;
+const ilYa = (vu) => { const s = Date.now() / 1000 - vu; return s < 3600 ? "à l'instant" : s < 86400 ? `il y a ${Math.round(s / 3600)} h` : `il y a ${Math.round(s / 86400)} j`; };
+const nomConsole = (c) => etat?.consoles.find((x) => x.console === c)?.nom || c;
+const ficheDe = (chemin) => fiches.find((f) => f.variantes.some((v) => v.chemin === chemin));
+
+// ---------- Sons de menu (synthétisés, aucun fichier) ----------
+let audio = null;
+function son(genre) {
+  if (etat?.reglages?.muet) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const notes = { deplacer:[[880, .03]], valider:[[523, .05], [784, .07]], retour:[[440, .05], [330, .06]], entrer:[[523, .06], [659, .06], [784, .1]], erreur:[[220, .12]] }[genre] || [];
+    let t = audio.currentTime;
+    for (const [f, d] of notes) {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = "triangle"; o.frequency.value = f; g.gain.setValueAtTime(.06, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d); t += d * .8;
+    }
+  } catch { /* pas de son disponible : rien de grave */ }
+}
+
+// ---------- Avatars (dessinés ici, formes maison) ----------
+const TEINTS = ["#ffdbb4", "#f1c27d", "#e0ac69", "#c68642", "#8d5524", "#5c3a21"];
+const CHEVEUX = ["#1d1d1d", "#4a2c17", "#8b5a2b", "#d9a441", "#e8e0d0", "#c0392b", "#2c7be5", "#7c5cff"];
+const TENUES = ["#7c5cff", "#e4002b", "#2fa8e0", "#3ecf8e", "#f5b342", "#ff6fb5", "#2a3042", "#f2f2f2", "#19b5a5", "#ff8c42"];
+const PARTIES = [
+  ["visage", "Visage", ["Rond", "Ovale", "Carré"]],
+  ["coiffure", "Coiffure", ["Aucune", "Courte", "Piques", "Longue", "Queue", "Volume", "Mèche", "Crête"]],
+  ["yeux", "Yeux", ["Points", "Ovales", "Rieurs", "Grands", "Sérieux"]],
+  ["bouche", "Bouche", ["Sourire", "Rire", "Calme", "Surprise", "Malin"]],
+  ["accessoire", "Accessoire", ["Aucun", "Lunettes", "Casquette", "Bandeau", "Casque audio"]],
+];
+const NUANCIERS = [["teint", "Teint", TEINTS], ["cheveux", "Cheveux", CHEVEUX], ["tenue", "Tenue", TENUES]];
+const AVATAR_VIDE = { teint:0, visage:0, coiffure:1, cheveux:0, yeux:0, bouche:0, tenue:0, accessoire:0 };
+function avatarDe(pseudo) {
+  let h = 2166136261; for (const c of (pseudo || "Joueur").toLowerCase()) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  const t = (n) => { const v = h % n; h = Math.imul((h << 5) | (h >>> 27), 2654435761) >>> 0; return v; };
+  return { teint:t(6), visage:t(3), coiffure:t(8), cheveux:t(8), yeux:t(5), bouche:t(5), tenue:t(10), accessoire:0 };
+}
+function svgAvatar(a, taille = 64) {
+  const n = (k, m) => (Number(a?.[k]) || 0) % m;
+  const peau = TEINTS[n("teint", 6)], ch = CHEVEUX[n("cheveux", 8)], t = TENUES[n("tenue", 10)], co = n("coiffure", 8), noir = "#1d1d1d";
+  const tete = [`<circle cx="50" cy="48" r="26" fill="${peau}"/>`, `<ellipse cx="50" cy="48" rx="23" ry="28" fill="${peau}"/>`, `<rect x="24" y="22" width="52" height="52" rx="16" fill="${peau}"/>`][n("visage", 3)];
+  const derriere = { 3:`<path d="M22 46 C22 16 78 16 78 46 L80 86 L66 86 L66 52 L34 52 L34 86 L20 86Z" fill="${ch}"/>`, 4:`<circle cx="79" cy="36" r="10" fill="${ch}"/><path d="M80 44 C92 56 86 70 80 74 C82 62 78 52 74 46Z" fill="${ch}"/>`, 5:`<circle cx="50" cy="40" r="34" fill="${ch}"/>` }[co] || "";
+  const frange = { 1:`<path d="M24 46 C23 22 77 22 76 46 C70 34 30 34 24 46Z" fill="${ch}"/>`, 2:`<path d="M24 44 L28 18 L38 32 L46 10 L54 30 L63 13 L68 32 L76 44 C66 32 34 32 24 44Z" fill="${ch}"/>`, 3:`<path d="M24 46 C23 22 77 22 76 46 C70 34 30 34 24 46Z" fill="${ch}"/>`, 4:`<path d="M24 46 C23 22 77 22 76 46 C70 34 30 34 24 46Z" fill="${ch}"/>`, 5:`<path d="M26 40 C30 26 70 26 74 40 C64 34 36 34 26 40Z" fill="${ch}"/>`, 6:`<path d="M24 46 C24 20 78 20 76 42 C62 30 44 44 24 46Z" fill="${ch}"/>`, 7:`<path d="M43 8 L57 8 L60 34 L40 34Z" fill="${ch}"/>` }[co] || "";
+  const yeux = [
+    `<circle cx="40" cy="52" r="3.5" fill="${noir}"/><circle cx="60" cy="52" r="3.5" fill="${noir}"/>`,
+    `<ellipse cx="40" cy="51" rx="3.2" ry="5" fill="${noir}"/><ellipse cx="60" cy="51" rx="3.2" ry="5" fill="${noir}"/><circle cx="41" cy="49" r="1.2" fill="#fff"/><circle cx="61" cy="49" r="1.2" fill="#fff"/>`,
+    `<path d="M35 53 Q40 47 45 53 M55 53 Q60 47 65 53" stroke="${noir}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
+    `<circle cx="40" cy="51" r="6" fill="#fff"/><circle cx="60" cy="51" r="6" fill="#fff"/><circle cx="41" cy="52" r="3.2" fill="${noir}"/><circle cx="61" cy="52" r="3.2" fill="${noir}"/>`,
+    `<path d="M35 50 L45 52 M55 52 L65 50" stroke="${noir}" stroke-width="2.4" stroke-linecap="round"/><circle cx="40" cy="54" r="2.4" fill="${noir}"/><circle cx="60" cy="54" r="2.4" fill="${noir}"/>`,
+  ][n("yeux", 5)];
+  const bouche = [
+    `<path d="M43 63 Q50 69 57 63" stroke="${noir}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
+    `<path d="M41 62 Q50 75 59 62Z" fill="#7a2d2d"/>`,
+    `<path d="M44 65 L56 65" stroke="${noir}" stroke-width="2.4" stroke-linecap="round"/>`,
+    `<circle cx="50" cy="65" r="3.6" fill="#7a2d2d"/>`,
+    `<path d="M43 64 Q52 68 58 61" stroke="${noir}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
+  ][n("bouche", 5)];
+  const acc = ["",
+    `<g stroke="${noir}" stroke-width="2.2" fill="rgba(255,255,255,.18)"><circle cx="40" cy="52" r="7.5"/><circle cx="60" cy="52" r="7.5"/><path d="M47.5 52 L52.5 52" fill="none"/></g>`,
+    `<path d="M23 42 C23 16 77 16 77 42Z" fill="${t}"/><path d="M50 38 L90 41 L88 46 L50 43Z" fill="${t}"/><path d="M23 42 L77 42" stroke="rgba(0,0,0,.2)" stroke-width="2"/>`,
+    `<rect x="24" y="33" width="52" height="7" rx="3" fill="${t}"/>`,
+    `<path d="M23 52 C23 12 77 12 77 52" stroke="${noir}" stroke-width="5" fill="none"/><rect x="17" y="44" width="10" height="16" rx="4" fill="${t}"/><rect x="73" y="44" width="10" height="16" rx="4" fill="${t}"/>`,
+  ][n("accessoire", 5)];
+  return `<svg viewBox="0 0 100 120" width="${taille}" height="${taille * 1.2}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${derriere}`
+    + `<path d="M16 120 C16 92 31 82 50 82 C69 82 84 92 84 120Z" fill="${t}"/><path d="M41 83 L50 94 L59 83" fill="none" stroke="rgba(0,0,0,.2)" stroke-width="3"/>`
+    + `<rect x="44" y="68" width="12" height="16" fill="${peau}"/><circle cx="24" cy="52" r="5" fill="${peau}"/><circle cx="76" cy="52" r="5" fill="${peau}"/>${tete}`
+    + `<circle cx="34" cy="60" r="4" fill="#ff7b7b" opacity=".25"/><circle cx="66" cy="60" r="4" fill="#ff7b7b" opacity=".25"/>${yeux}${bouche}${frange}${acc}</svg>`;
+}
+const avatar = (a, taille) => { const s = el("span", { class: "avatar" }); s.innerHTML = svgAvatar(a, taille); return s; };
+const compteActif = () => etat?.comptes?.liste.find((c) => c.id === etat.comptes.actif) || null;
+const monAvatar = () => compteActif()?.avatar || avatarDe(etat?.reglages?.pseudo);
+const monPseudo = () => compteActif()?.pseudo || etat?.reglages?.pseudo || "Joueur";
+
+// ---------- Jaquettes ----------
+// Une jaquette au format 2:3 avec le titre dessous ; « statique » (bannière,
+// fiche, mur) ne garde que l'image.
+const ETATS_JEU = { en_cours: "En cours", fini: "Fini", cent: "100 %" };
+function jaquette(f, attrs = {}) {
+  const nue = !!attrs.statique;
+  const b = el(nue ? "div" : "button", { class: "jaq" + (nue ? " nue" : ""), style: `--c:${COULEUR[f.console] || "var(--accent)"}`, title: f.titre, onclick: nue ? null : () => ouvrirFiche(f) });
+  const couv = el("div", { class: "couv" });
+  const img = el("img", { alt: "", loading: "lazy", src: f.jaquette || "" });
+  img.addEventListener("error", () => {
+    // GameTDB : on essaie la jaquette anglaise avant de renoncer.
+    if (img.src.includes("/cover/US/") && !img.dataset.essai) { img.dataset.essai = "1"; img.src = img.src.replace("/cover/US/", "/cover/EN/"); return; }
+    img.remove(); b.classList.add("sans");
+  });
+  if (!f.jaquette) { img.remove(); b.classList.add("sans"); } else couv.append(img);
+  couv.append(el("span", { class: "titre-sur", "aria-hidden": nue ? null : "true" }, f.titre));
+  if (!nue && f.netplay) couv.append(el("span", { class: "point", title: "Netplay testé" }, "NETPLAY"));
+  if (!nue && ETATS_JEU[f.perso?.statut]) couv.append(el("span", { class: "etat-jeu" }, ETATS_JEU[f.perso.statut]));
+  b.append(couv);
+  if (!nue) b.append(el("span", { class: "jaq-titre" }, f.titre), el("span", { class: "jaq-sous" }, nomConsole(f.console)));
+  return b;
+}
+function mosaique(liste) {
+  if (!liste.length) return el("div", { class: "vide" }, "Aucun jeu.");
+  return el("div", { class: "mosaique" }, liste.map((f) => jaquette(f)));
+}
+
+// ---------- Panneau par-dessus ----------
+function ouvrirVoile(...contenu) { $("#boite").replaceChildren(...contenu.filter((c) => c != null)); $("#voile").hidden = false; setTimeout(() => $("#boite").querySelector("button, input")?.focus(), 30); }
+// Un écran « bloqué » (choix du profil) ne se ferme pas par Échap ou B.
+function fermerVoile(force = false) {
+  const voile = $("#voile");
+  if (voile.hidden) return false;
+  if (voile.dataset.bloque && !force) return true;
+  voile.hidden = true; delete voile.dataset.bloque; son("retour"); return true;
+}
+$("#voile").addEventListener("click", (e) => { if (e.target.id === "voile") fermerVoile(); });
+
+const STATUTS = [["a_faire", "À faire"], ["en_cours", "En cours"], ["fini", "Fini"], ["cent", "100 %"]];
+const IMAGES = [["", "Comme la console"], ["pixel_net", "Pixel net"], ["cathodique", "Écran cathodique"], ["lisse", "Lissé"]];
+function ouvrirFiche(f, onglet = "jouer") {
+  son("valider");
+  const perso = JSON.parse(JSON.stringify(f.perso || {}));
+  perso.reglages = perso.reglages || {}; perso.codes = perso.codes || []; perso.options_mods = perso.options_mods || {};
+  perso.etiquettes = perso.etiquettes || []; perso.collections = perso.collections || [];
+  const zone = el("div");
+  const sauver = async (msg) => {
+    try {
+      const r = await invoke("retro_enregistrer_fiche", { console: f.console, titre: f.titre, fiche: perso });
+      f.perso = r; Object.assign(perso, JSON.parse(JSON.stringify(r)));
+      for (const x of fiches) if (x.console === f.console && x.titre === f.titre) x.perso = r;
+      dire(msg || "Fiche enregistrée.", "ok"); son("valider");
+      if (["accueil", "console", "bibliotheque"].includes(vue)) dessiner();
+      return true;
+    }
+    catch (e) { dire(String(e), "erreur"); son("erreur"); return false; }
+  };
+  const etoile = el("button", { class: "b etoile" + (perso.favori ? " on" : ""), title: "Favori épinglé en haut de l'accueil", onclick: async () => { perso.favori = !perso.favori; etoile.classList.toggle("on", perso.favori); await sauver(perso.favori ? "Épinglé en haut de l'accueil." : "Retiré des favoris."); } }, "★");
+  const onglets = [["jouer", "Jouer"], ["fiche", "Ma fiche"], ["reglages", "Réglages du jeu"], ["codes", "Codes"], ["commandes", "Commandes"], ["carnet", "Carnet"]];
+  const barre = el("div", { class: "onglets" });
+  function montrer(o) {
+    onglet = o;
+    barre.replaceChildren(...onglets.map(([id, nom]) => el("button", { class: "b" + (id === o ? " actif" : ""), onclick: () => { son("deplacer"); montrer(id); } }, nom)));
+    zone.replaceChildren();
+    if (o === "jouer") zone.append(ligneJeu(f));
+    if (o === "carnet") ongletCarnet(f, zone);
+    if (o === "fiche") {
+      zone.append(el("div", { class: "ligne statuts" }, STATUTS.map(([id, nom]) => el("button", { class: "b" + (perso.statut === id ? " actif" : ""), onclick: async () => { perso.statut = perso.statut === id ? null : id; await sauver(); montrer("fiche"); } }, nom))));
+      const etiq = el("input", { value: perso.etiquettes.join(", "), placeholder: "coop, soirée, nostalgie…", style: "flex:1" });
+      const coll = el("input", { value: perso.collections.join(", "), placeholder: "Soirée party, Coop 4 joueurs…", style: "flex:1" });
+      const note = el("textarea", { placeholder: "Où j'en suis, mots de passe, astuces…" }, perso.note || "");
+      const discord = el("input", { value: perso.discord || "", placeholder: "https://discord.com/channels/… (s'ouvre au lancement)", style: "flex:1" });
+      const liste = (t) => t.split(",").map((x) => x.trim()).filter(Boolean);
+      zone.append(el("div", { class: "ligne" }, el("label", {}, "Étiquettes"), etiq), el("div", { class: "ligne" }, el("label", {}, "Collections"), coll),
+        el("div", { class: "ligne" }, el("label", { title: "Le salon vocal de la bande pour ce jeu" }, "Salon Discord"), discord), note,
+        el("div", { class: "ligne" }, el("button", { class: "p", onclick: () => { perso.etiquettes = liste(etiq.value); perso.collections = liste(coll.value); perso.note = note.value; perso.discord = discord.value.trim(); sauver(); } }, "Enregistrer"),
+          el("a", { class: "b", style: "text-decoration:none", href: `https://www.google.com/search?q=${encodeURIComponent(f.titre + " " + f.console_nom + " soluce")}`, target: "_blank" }, "Astuces et solutions ↗")));
+    }
+    if (o === "reglages") {
+      const r = perso.reglages;
+      const choixImage = el("select", { onchange: (e) => r.image = e.target.value || null }, IMAGES.map(([v, t]) => el("option", { value: v, selected: (r.image || "") === v }, t)));
+      const triple = (cle, texte) => el("div", { class: "ligne" }, el("label", {}, texte), el("select", { onchange: (e) => r[cle] = e.target.value === "" ? null : e.target.value === "1" },
+        el("option", { value: "", selected: r[cle] == null }, "Comme la console"), el("option", { value: "1", selected: r[cle] === true }, "Oui"), el("option", { value: "0", selected: r[cle] === false }, "Non")));
+      const vol = el("input", { type: "range", min: 0, max: 100, value: r.volume ?? 100, oninput: (e) => { r.volume = Number(e.target.value); lv.textContent = `${r.volume} %`; } });
+      const lv = el("span", {}, `${r.volume ?? 100} %`);
+      zone.append(...[el("p", { style: "color:var(--gris);margin-top:0" }, "Ces réglages ne valent que pour ce jeu et ce profil ; le reste suit la console."),
+        el("div", { class: "ligne" }, el("label", {}, "Image"), choixImage),
+        ["gamecube", "wii"].includes(f.console) ? triple("ecran_large", "Écran large 16:9") : triple("rembobinage", "Rembobinage"),
+        ["nes", "snes"].includes(f.console) ? triple("run_ahead", "Réduction de latence") : null,
+        triple("vibration", "Vibration"),
+        el("div", { class: "ligne" }, el("label", {}, "Volume"), vol, lv),
+        el("div", { class: "ligne" }, el("button", { class: "p", onclick: () => sauver("Réglages du jeu enregistrés : ils s'appliquent au prochain lancement.") }, "Enregistrer"),
+          el("button", { class: "b", onclick: async () => { perso.reglages = {}; await sauver("Réglages remis comme la console."); montrer("reglages"); } }, "Remettre comme la console")),
+        blocCommunaute(f, perso, sauver, montrer)].filter(Boolean));
+      // Le menu d'options standard, si cette version est un mod.
+      const vchoisie = f.variantes.find((x) => x.mod_installe);
+      if (vchoisie) invoke("retro_options_mod", { chemin: vchoisie.chemin }).then((m) => {
+        if (!m || !m[2].length) return;
+        const [id, nom, options] = m; perso.options_mods[id] = perso.options_mods[id] || {};
+        zone.append(el("h3", {}, `Options de ${nom}`), ...options.map((o) => el("div", { class: "ligne" }, el("label", { title: o.aide }, o.nom),
+          el("select", { onchange: (e) => perso.options_mods[id][o.id] = Number(e.target.value) }, o.choix.map((c, i) => el("option", { value: i, selected: (perso.options_mods[id][o.id] ?? o.defaut) === i }, c.nom))))),
+          el("div", { class: "ligne" }, el("button", { class: "p", onclick: () => sauver(`Options de ${nom} enregistrées.`) }, "Enregistrer les options")));
+      }).catch(() => {});
+    }
+    if (o === "codes") {
+      const dolphin = ["gamecube", "wii"].includes(f.console);
+      zone.append(el("p", { style: "color:var(--gris);margin-top:0" }, dolphin ? "Codes Gecko ou Action Replay (déchiffrés) : une ligne « XXXXXXXX YYYYYYYY » par ligne. Ils s'appliquent au prochain lancement." : "Codes Game Genie / Pro Action Replay tels que le moteur les accepte. Ils s'appliquent au prochain lancement."));
+      perso.codes.forEach((c, i) => zone.append(el("div", { class: "jeu" }, el("div", { class: "titre" }, c.nom, el("small", {}, `${c.lignes.length} ligne(s)${dolphin ? " · " + (c.format === "action_replay" ? "Action Replay" : "Gecko") : ""}`)),
+        el("label", {}, el("input", { type: "checkbox", checked: c.actif, onchange: async (e) => { c.actif = e.target.checked; await sauver(c.actif ? `${c.nom} activé.` : `${c.nom} désactivé.`); } }), " actif"),
+        el("button", { class: "b", onclick: async () => { perso.codes.splice(i, 1); await sauver("Code supprimé."); montrer("codes"); } }, "Supprimer"))));
+      const nom = el("input", { placeholder: "Nom du code (ex. Vies infinies)", style: "flex:1" });
+      const lignes = el("textarea", { placeholder: dolphin ? "04123456 00000063" : "SXIOPO" });
+      const format = dolphin ? el("select", {}, el("option", { value: "gecko" }, "Gecko"), el("option", { value: "action_replay" }, "Action Replay")) : null;
+      zone.append(el("h3", {}, "Ajouter un code"), el("div", { class: "ligne" }, nom, format), lignes,
+        el("div", { class: "ligne" }, el("button", { class: "p", onclick: async () => {
+          perso.codes.push({ nom: nom.value, format: format ? format.value : "retroarch", lignes: lignes.value.split("\n"), actif: true });
+          if (await sauver("Code ajouté et activé.")) montrer("codes"); else perso.codes.pop();
+        } }, "Ajouter")));
+    }
+    if (o === "commandes") {
+      zone.append(el("p", { style: "color:var(--gris);margin-top:0" }, "Sur ta manette, pour ce jeu :"));
+      invoke("retro_assistant", { console: f.console }).then((a) => {
+        const etape = a.etapes.find((x) => x.type === "test");
+        if (!etape) return zone.append(el("div", { class: "vide" }, "Pas de disposition enregistrée."));
+        zone.append(el("div", { class: "pad" }, etape.boutons.map((b) => el("div", { class: "touche" }, b.nom, el("small", {}, NOMS_PAD[a.mapping[b.id]] || a.mapping[b.id])))),
+          el("p", { style: "color:var(--gris)" }, "Partout : L1+R1+Start+Select (ou Échap) pour revenir au launcher, L3+R3 (ou F1) pour le menu rapide, Espace pour l'avance rapide."));
+      }).catch(() => {});
+    }
+  }
+  ouvrirVoile(el("div", { class: "fiche" }, jaquette(f, { statique: true }),
+    el("div", {}, el("small", { style: "color:var(--gris)" }, f.console_nom), el("div", { style: "display:flex;gap:10px;align-items:center" }, el("h2", { style: "margin:2px 0 4px;font-size:22px;flex:1" }, f.titre), etoile),
+      barre, zone, el("div", { class: "ligne", style: "margin-top:16px" }, el("button", { class: "b", onclick: fermerVoile }, "Fermer")))));
+  montrer(onglet);
+}
+
+// ---------- Profils : « Qui joue ? » ----------
+function ecranProfils() {
+  // Quitter le profil invité l'efface (ses parties ne restent pas).
+  if (etat.reglages.invite) { invoke("retro_sortir_invite").then(rafraichir).then(ecranProfils); return; }
+  const liste = etat.comptes.liste;
+  if (!liste.length) return ecranCreateur(null, true);
+  $("#voile").dataset.bloque = "1";
+  ouvrirVoile(el("div", { class: "qui" }, el("h1", {}, "SQUAD", el("span", {}, "//"), "RETRO"), el("h2", {}, "Qui joue ?"),
+    el("div", { class: "profils" },
+      liste.map((c) => el("button", { class: "profil", onclick: () => entrer(c.id) }, el("span", { class: "rond" }, avatar(c.avatar, 86)), el("b", {}, c.pseudo),
+        el("small", { onclick: (e) => { e.stopPropagation(); ecranCreateur(c, false); } }, "Modifier"))),
+      liste.length < 12 ? el("button", { class: "profil", onclick: () => ecranCreateur(null, false) }, el("span", { class: "rond" }, el("span", { class: "plus" }, "+")), el("b", {}, "Nouveau profil")) : null),
+    el("div", { class: "ligne", style: "justify-content:center" }, el("button", { class: "b", title: "Un profil temporaire pour un pote de passage : il s'efface en partant", onclick: async () => { const c = await essayer(() => invoke("retro_entrer_invite")).catch(() => null); if (c) entrer(c.id); } }, "Jouer en invité"))));
+}
+async function entrer(id) {
+  await essayer(() => invoke("retro_choisir_compte", { id })).catch(() => {});
+  son("entrer"); delete $("#voile").dataset.bloque; $("#voile").hidden = true;
+  await rafraichir(); await scanner(); dessiner(); dire(`${salut()} ${monPseudo()} !`, "ok"); bienvenue();
+}
+
+// ---------- Créateur d'avatar ----------
+function ecranCreateur(compte, premier) {
+  $("#voile").dataset.bloque = "1";
+  const brouillon = { id: compte?.id || "", pseudo: compte?.pseudo || (premier ? (etat.reglages.pseudo || "") : ""), avatar: { ...AVATAR_VIDE, ...(compte?.avatar || avatarDe(String(Math.random()))) } };
+  const apercu = el("div", { class: "apercu" });
+  const choix = el("div", { class: "choix" });
+  const pseudo = el("input", { value: brouillon.pseudo, placeholder: "Ton pseudo", maxlength: 24, oninput: (e) => brouillon.pseudo = e.target.value });
+  function maj() {
+    apercu.replaceChildren(avatar(brouillon.avatar, 180));
+    choix.replaceChildren(el("span", {}, "Pseudo"), pseudo);
+    for (const [cle, nom, nuances] of NUANCIERS) choix.append(el("span", {}, nom), el("div", { class: "nuancier" }, nuances.map((c, i) =>
+      el("button", { class: "nuance" + (brouillon.avatar[cle] === i ? " choisie" : ""), style: `background:${c}`, title: `${nom} ${i + 1}`, onclick: () => { brouillon.avatar[cle] = i; son("deplacer"); maj(); } }))));
+    for (const [cle, nom, valeurs] of PARTIES) {
+      const tourner = (d) => { brouillon.avatar[cle] = (brouillon.avatar[cle] + d + valeurs.length) % valeurs.length; son("deplacer"); maj(); };
+      choix.append(el("span", {}, nom), el("div", { class: "fleches" }, el("button", { class: "b", "aria-label": `${nom} précédent`, onclick: () => tourner(-1) }, "◀"), el("b", {}, valeurs[brouillon.avatar[cle] % valeurs.length]), el("button", { class: "b", "aria-label": `${nom} suivant`, onclick: () => tourner(1) }, "▶")));
+    }
+  }
+  maj();
+  const annuler = () => etat.comptes.liste.length ? ecranProfils() : fermerVoile(true);
+  ouvrirVoile(el("h2", {}, premier ? "Bienvenue ! Crée ton profil" : compte ? `Modifier ${compte.pseudo}` : "Nouveau profil"),
+    premier ? el("p", { style: "color:var(--gris);margin-top:-6px" }, "Ton avatar te suit partout : à l'accueil, dans la plaza et dans les rooms de tes potes.") : null,
+    el("div", { class: "createur" }, apercu, choix),
+    el("div", { class: "ligne", style: "margin-top:18px" },
+      el("button", { class: "p", onclick: async () => {
+        try {
+          const c = await invoke("retro_enregistrer_compte", { compte: { id: brouillon.id, pseudo: brouillon.pseudo, avatar: brouillon.avatar } });
+          await rafraichir();
+          if (!compte) return entrer(c.id);
+          dire("Profil enregistré.", "ok"); son("valider"); ecranProfils();
+        } catch (e) { dire(String(e), "erreur"); son("erreur"); alerteDans(choix, String(e)); }
+      } }, premier ? "C'est parti" : "Enregistrer"),
+      el("button", { class: "b", onclick: () => { brouillon.avatar = avatarDe(String(Math.random())); son("deplacer"); maj(); } }, "🎲 Au hasard"),
+      el("button", { class: "b", onclick: annuler }, premier ? "Plus tard" : "Annuler"),
+      compte ? el("button", { class: "b", style: "margin-left:auto;color:var(--erreur)", onclick: async () => { await invoke("retro_supprimer_compte", { id: compte.id }); await rafraichir(); ecranProfils(); } }, "Supprimer ce profil") : null));
+}
+function alerteDans(zone, texte) { zone.querySelector(".alerte")?.remove(); zone.prepend(el("div", { class: "alerte", style: "grid-column:1/-1;color:var(--erreur)" }, texte)); }
+
+// ---------- Navigation ----------
+function aller(v, c = null) { if (v !== vue || c !== consoleActive) $("#vue").scrollTop = 0; vue = v; consoleActive = c; if (!["console", "bibliotheque"].includes(v)) filtre = null; son("deplacer"); dessinerNav(); dessiner(); }
+document.querySelectorAll(".nav[data-vue]").forEach((b) => b.onclick = () => aller(b.dataset.vue));
+let navToutes = false;
+function dessinerNav() {
+  document.querySelectorAll(".nav[data-vue]").forEach((b) => b.classList.toggle("active", b.dataset.vue === vue && !consoleActive));
+  const zone = $("#consoles"); zone.replaceChildren();
+  const visibles = consolesVisibles(), cachees = consolesTriees().filter((c) => !visibles.includes(c));
+  for (const c of navToutes ? consolesTriees() : visibles) {
+    const n = fiches.filter((f) => f.console === c.console).length;
+    zone.append(el("button", { class: "nav" + (consoleActive === c.console ? " active" : ""), style: `--c:${COULEUR[c.console] || "var(--accent)"}`, onclick: () => aller("console", c.console) },
+      el("span", { class: "point-console" + (c.manques.length ? " non" : ""), title: c.manques.join("\n") || "Prête" }),
+      el("span", { class: "nom-console" }, c.nom), el("small", {}, n)));
+  }
+  if (cachees.length) zone.append(el("button", { class: "nav lien", style: "font-size:12.5px", onclick: () => { navToutes = !navToutes; son("deplacer"); dessinerNav(); } },
+    navToutes ? "Afficher moins" : `Afficher plus (${cachees.length})`));
+  const moi = $("#moi");
+  moi.replaceChildren(el("span", { class: "rond-av" }, avatar(monAvatar(), 34)), el("span", { class: "qui-suis-je" }, el("b", {}, monPseudo()), el("small", { style: "color:var(--gris)" }, "Changer de profil")), el("span", { style: "color:var(--gris)" }, "⇄"));
+  appliquerTheme();
+}
+const consolesVisibles = () => consolesTriees().filter((c) => PRINCIPALES.includes(c.console) || fiches.some((f) => f.console === c.console) || consoleActive === c.console);
+const consolesTriees = () => [...(etat?.consoles || [])].sort((a, b) => ORDRE_CONSOLES.indexOf(a.console) - ORDRE_CONSOLES.indexOf(b.console));
+$("#moi").onclick = () => { son("valider"); ecranProfils(); };
+function appliquerTheme() {
+  const r = etat?.reglages || {};
+  document.documentElement.style.setProperty("--accent", (PALETTES[r.theme] || PALETTES.squad)[1]);
+  document.body.classList.toggle("clair", !!r.clair);
+}
+const salut = () => { const h = new Date().getHours(); return h < 6 ? "Encore debout," : h < 12 ? "Bonjour" : h < 18 ? "Salut" : "Bonsoir"; };
+function horloge() { const d = new Date(); $("#heure").textContent = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; }
+horloge(); setInterval(horloge, 20000);
+
+// ---------- Vues ----------
+// Une vue se construit à part puis remplace l'ancienne : deux dessins lancés
+// coup sur coup (scan + changement de vue) ne s'additionnent jamais.
+let tirage = 0;
+async function dessiner() {
+  arreterPlaza();
+  const jeton = ++tirage, cadre = el("div");
+  await construire(cadre);
+  if (jeton !== tirage) return;
+  $("#vue").replaceChildren(...cadre.childNodes);
+  if (vue === "plaza") demarrerPlaza();
+}
+async function construire(v) {
+  if (vue === "accueil") return accueil(v);
+  if (vue === "console") return vueConsole(v);
+  if (vue === "bibliotheque") return vueBibliotheque(v);
+  if (vue === "recherche") return v.append(el("h2", {}, "Résultats"), mosaique(resultats));
+  if (vue === "installation") return installation(v);
+  if (vue === "reglages") return reglages(v);
+  if (vue === "assistant") return assistant(v);
+  if (vue === "room") return vueRoom(v);
+  if (vue === "plaza") return vuePlaza(v);
+  if (vue === "stats") return vueStats(v);
+}
+
+// ---------- Mon profil rétro ----------
+const heures = (s) => s < 3600 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1)} h`;
+async function vueStats(v) {
+  const st = await invoke("retro_stats");
+  v.append(el("div", { style: "display:flex;gap:16px;align-items:center;margin-bottom:12px" }, avatar(monAvatar(), 80), el("div", {}, el("h2", { style: "margin:0" }, monPseudo()), el("small", { style: "color:var(--gris)" }, "Ton profil rétro"))));
+  const chiffre = (n, t) => el("div", { class: "carte" }, el("b", {}, n), el("small", {}, t));
+  v.append(el("div", { class: "chiffres" }, chiffre(heures(st.total_s), "de jeu en tout"), chiffre(st.sessions, "parties"), chiffre(st.jours, "jours de jeu"),
+    chiffre(heures(st.plus_longue_s), "plus longue partie"), chiffre(st.finis, "jeux finis"), chiffre(st.cent, "jeux à 100 %"), chiffre(st.favoris, "favoris")));
+  if (st.par_console.length) {
+    const max = st.par_console[0][1] || 1;
+    v.append(el("h3", {}, "Par console"), el("div", { class: "barres" }, st.par_console.map(([c, s]) => el("div", { class: "b2" }, el("span", {}, nomConsole(c)), el("div", { class: "rempli", style: `width:${Math.max(2, 100 * s / max)}%;background:${COULEUR[c] || "var(--accent)"}` }), el("span", { style: "color:var(--gris)" }, heures(s))))));
+  }
+  if (st.top.length) {
+    v.append(el("h3", {}, "Tes jeux les plus joués"));
+    v.append(el("div", { class: "grille" }, st.top.map(([c, t, s], i) => el("div", { class: "jeu" }, el("b", {}, `${i + 1}.`), el("div", { class: "titre" }, t, el("small", {}, nomConsole(c))), el("span", { class: "badge" }, heures(s))))));
+  }
+  if (!st.sessions) v.append(el("div", { class: "vide" }, "Lance un jeu : ton profil se remplira tout seul."));
+  if (etat.reglages.ra_cle) {
+    v.append(el("h3", {}, "RetroAchievements — la bande"));
+    const zone = el("div", { class: "grille" }, el("small", { style: "color:var(--gris)" }, "Chargement du classement…"));
+    v.append(zone);
+    invoke("retro_ra_classement").then((liste) => {
+      zone.replaceChildren(...liste.map((j, i) => el("div", { class: "jeu" }, el("b", {}, `${i + 1}.`),
+        el("div", { class: "titre" }, j.utilisateur, el("small", {}, j.recents.length ? `Dernier : ${j.recents[0].titre} (${j.recents[0].jeu})` : "Aucun succès cette semaine")),
+        el("span", { style: "display:flex;gap:4px" }, j.recents.slice(0, 5).map((x) => x.badge ? el("img", { src: x.badge, alt: x.titre, title: `${x.titre} — ${x.jeu}`, width: 28, height: 28, style: "border-radius:6px" }) : null)),
+        el("span", { class: "badge ok" }, `${j.points} pts`), j.points_soft ? el("span", { class: "badge" }, `${j.points_soft} pts normaux`) : null)));
+      if (!liste.length) zone.replaceChildren(el("small", { style: "color:var(--gris)" }, "Aucun joueur trouvé : vérifie les pseudos."));
+    }).catch((e) => zone.replaceChildren(el("small", { style: "color:var(--erreur)" }, String(e))));
+  }
+}
+
+let resultats = [];
+$("#recherche").addEventListener("input", async (e) => {
+  const t = e.target.value.trim();
+  if (!t) return aller("accueil");
+  resultats = await invoke("retro_rechercher", { texte: t });
+  vue = "recherche"; consoleActive = null; dessinerNav(); dessiner();
+});
+$("#hasard").onclick = async () => {
+  const f = await invoke("retro_hasard", { joueurs: Number($("#hasardJoueurs").value), console: consoleActive });
+  if (!f) return dire("Aucun jeu ne correspond.", "erreur");
+  dire(`Et pourquoi pas… ${f.titre} ?`, "ok"); ouvrirFiche(f);
+};
+$("#scanner").onclick = () => scanner();
+$("#dossierJeux").onclick = () => essayer(() => invoke("retro_ouvrir_dossier_jeux", { console: vue === "console" ? consoleActive : null })).catch(() => {});
+
+let heroIndex = 0;
+// L'étoile « favori » depuis l'accueil, sans ouvrir la fiche.
+async function basculerFavori(f) {
+  const perso = { ...(f.perso || {}), favori: !f.perso?.favori };
+  const r = await essayer(() => invoke("retro_enregistrer_fiche", { console: f.console, titre: f.titre, fiche: perso }), perso.favori ? "Épinglé en haut de l'accueil." : "Retiré des favoris.").catch(() => null);
+  if (r) { for (const x of fiches) if (x.console === f.console && x.titre === f.titre) x.perso = r; dessiner(); }
+}
+const rangee = (liste) => el("div", { class: "mini" }, liste.map((f) => jaquette(f)));
+const titreSection = (texte, lien, action) => el("div", { class: "titre-section" }, el("h3", {}, texte), lien ? el("button", { class: "lien", onclick: action }, lien) : null);
+
+async function accueil(v) {
+  const pas_pretes = etat.consoles.filter((c) => c.manques.length && c.installable);
+  if (!etat.reglages.dossier_jeux || pas_pretes.length) {
+    v.append(el("div", { class: "carte", style: "margin-bottom:16px" },
+      el("b", {}, "Pour commencer"),
+      !etat.reglages.dossier_jeux ? el("div", { class: "ligne" }, "1. Choisis le dossier de tes jeux (avec nes, snes, n64, ps1, gamecube, wii).", el("button", { class: "b", onclick: choisirDossier }, "Choisir…")) : null,
+      pas_pretes.length ? el("div", { class: "ligne" }, `${etat.reglages.dossier_jeux ? 1 : 2}. Installe les émulateurs (automatique, quelques minutes).`, el("button", { class: "p", onclick: () => aller("installation") }, "Installer")) : null));
+  }
+  // La bannière : les dernières parties, une à la fois (flèches pour passer).
+  const [reprendre, croises, squad] = await Promise.all([
+    invoke("retro_reprendre").catch(() => []), invoke("retro_croises").catch(() => []), invoke("retro_squad_en_ligne").catch(() => [])]);
+  const parties = reprendre.map((p) => ({ p, f: ficheDe(p.chemin) }));
+  if (parties.length) {
+    heroIndex = Math.min(heroIndex, parties.length - 1);
+    const { p, f } = parties[heroIndex];
+    const c = COULEUR[p.console] || "var(--accent)";
+    const meta = [nomConsole(p.console), f && duree(f.temps), p.debut_ms ? `dernière partie ${ilYa(p.debut_ms / 1000)}` : null, f?.joueurs > 1 ? `${f.joueurs} joueurs` : null].filter(Boolean);
+    const passer = (d) => { heroIndex = (heroIndex + d + parties.length) % parties.length; son("deplacer"); dessiner(); };
+    v.append(el("div", { class: "bandeau", style: `--c:${c}` },
+      f?.jaquette ? el("div", { class: "flou", style: `background-image:url("${f.jaquette.replace(/"/g, "%22")}")` }) : null,
+      f ? jaquette(f, { statique: true }) : el("div", { class: "jaq nue sans", style: `--c:${c}` }, el("div", { class: "couv" }, el("span", { class: "titre-sur" }, p.titre))),
+      el("div", {}, el("div", { class: "surtitre" }, "Reprendre"), el("div", { class: "grand" }, p.titre),
+        el("div", { class: "meta" }, meta.map((m) => el("span", {}, m))),
+        el("div", { class: "actions" },
+          el("button", { class: "p gros", onclick: () => lancer(p.chemin, p.titre) }, "▶ Jouer"),
+          el("button", { class: "b", onclick: () => { roomJeu = p.chemin; aller("room"); } }, "Inviter des potes"),
+          f ? el("button", { class: "b rond etoile" + (f.perso?.favori ? " on" : ""), title: "Favori épinglé en haut de l'accueil", "aria-label": "Favori", onclick: () => basculerFavori(f) }, "★") : null,
+          f ? el("button", { class: "b rond", title: "Commandes", "aria-label": "Commandes", onclick: () => ouvrirFiche(f, "commandes") }, "🎮") : null,
+          f ? el("button", { class: "b rond", title: "Fiche du jeu", "aria-label": "Fiche du jeu", onclick: () => ouvrirFiche(f) }, "⋯") : null)),
+      parties.length > 1 ? el("div", { class: "carrousel" }, el("button", { class: "b", "aria-label": "Précédent", onclick: () => passer(-1) }, "‹"),
+        el("span", {}, `${heroIndex + 1} / ${parties.length}`), el("button", { class: "b", "aria-label": "Suivant", onclick: () => passer(1) }, "›")) : null));
+  } else v.append(el("div", { class: "bandeau", style: "grid-template-columns:1fr;min-height:0" }, el("div", {}, el("div", { class: "surtitre" }, "Reprendre"),
+    el("div", { class: "grand", style: "font-size:24px" }, fiches.length ? "Choisis un jeu pour commencer" : "Bienvenue dans SQUAD//RETRO"),
+    el("div", { class: "meta" }, "Les jeux que tu lances apparaîtront ici, avec un bouton pour reprendre en un clic."))));
+
+  const recents = parties.map((x) => x.f).filter(Boolean);
+  if (recents.length > 1) { v.append(titreSection("Récemment joués", "Voir tout", () => aller("bibliotheque"))); v.append(rangee(recents)); }
+  const favoris = fiches.filter((f) => f.perso?.favori);
+  if (favoris.length) { v.append(titreSection("★ Épinglés")); v.append(rangee(favoris)); }
+  // Le soir, les jeux à plusieurs passent devant.
+  const h = new Date().getHours();
+  if (h >= 18 || h < 2) {
+    const multi = fiches.filter((f) => f.joueurs > 1).sort((a, b) => (b.netplay - a.netplay) || (b.joueurs - a.joueurs)).slice(0, 10);
+    if (multi.length) { v.append(titreSection("Ce soir, à plusieurs", "Tous les jeux à plusieurs", () => { filtre = "@2"; aller("bibliotheque"); })); v.append(rangee(multi)); }
+  }
+
+  // Les consoles comme des collections, et la bande à côté.
+  const gauche = el("div"), droite = el("div");
+  gauche.append(titreSection("Ta bibliothèque", fiches.length ? `Voir les ${fiches.length} jeux` : null, () => aller("bibliotheque")));
+  const cachees = consolesTriees().filter((c) => !consolesVisibles().includes(c));
+  gauche.append(el("div", { class: "tuiles" }, ...(toutesConsoles ? consolesTriees() : consolesVisibles()).map((c) => {
+    const jeux = fiches.filter((f) => f.console === c.console), n = jeux.length;
+    const couvs = jeux.filter((f) => f.jaquette).slice(0, 4);
+    return el("button", { class: "tuile", style: `--c:${COULEUR[c.console]}`, onclick: () => aller("console", c.console) },
+      el("span", { class: "icone" }, el("span", { class: "pastille" + (c.manques.length ? " non" : ""), title: c.manques.join("\n") || "Prête" })),
+      el("b", {}, c.nom), el("small", {}, `${n} jeu${n > 1 ? "x" : ""} · ${c.manques.length ? "pas encore prête" : c.configuree ? "prête" : "à configurer"}`),
+      couvs.length ? el("span", { class: "pile" }, couvs.map((f) => el("img", { src: f.jaquette, alt: "", loading: "lazy", onerror: (e) => e.target.remove() }))) : null);
+  }), cachees.length ? el("button", { class: "tuile neutre", onclick: () => { toutesConsoles = !toutesConsoles; son("deplacer"); dessiner(); } },
+    el("b", {}, toutesConsoles ? "Moins de consoles" : `+ ${cachees.length} consoles`), el("small", {}, toutesConsoles ? "" : cachees.map((c) => c.nom).join(", "))) : null));
+
+  droite.append(titreSection("La bande"));
+  const panneau = el("div", { class: "panneau" }, el("div", { class: "entete" }, el("b", {}, "En ce moment"), el("span", { class: squad.length ? "en-ligne" : "", style: squad.length ? "" : "color:var(--gris);font-size:12px" }, squad.length ? `${squad.length} en ligne` : "personne en ligne")));
+  const vus = new Set([monPseudo().toLowerCase()]);
+  for (const p of squad) {
+    if (vus.has(p.pseudo.toLowerCase())) continue; vus.add(p.pseudo.toLowerCase());
+    const connu = croises.find((c) => c.pseudo.toLowerCase() === p.pseudo.toLowerCase());
+    panneau.append(el("div", { class: "membre" }, el("span", { class: "rond-av actif" }, avatar(connu?.avatar || avatarDe(p.pseudo), 34)),
+      el("span", { class: "qui" }, el("b", {}, p.pseudo), el("small", {}, p.room_lien ? `room : ${p.room_titre} (${p.room_joueurs}/${p.room_places})` : p.titre ? `joue à ${p.titre}` : "en ligne sur SQUAD")),
+      p.room_lien ? el("button", { class: "p", onclick: () => rejoindreLien(p.room_lien) }, "Rejoindre") : null));
+  }
+  for (const c of croises) {
+    if (vus.has(c.pseudo.toLowerCase()) || vus.size > 6) continue; vus.add(c.pseudo.toLowerCase());
+    panneau.append(el("div", { class: "membre", style: "opacity:.7" }, el("span", { class: "rond-av" }, avatar(c.avatar, 34)),
+      el("span", { class: "qui" }, el("b", {}, c.pseudo), el("small", {}, `vu ${ilYa(c.vu)}${c.jeu ? " · " + c.jeu : ""}`))));
+  }
+  if (vus.size === 1) panneau.append(el("small", { style: "color:var(--gris);display:block;padding:6px 4px" }, "Joue en ligne : tes potes apparaîtront ici."));
+  panneau.append(el("button", { class: "b", style: "width:100%;margin-top:10px", onclick: () => aller("plaza") },
+    croises.length ? `${croises.length} pote${croises.length > 1 ? "s" : ""} croisé${croises.length > 1 ? "s" : ""} · Ouvrir la plaza →` : "Ouvrir la plaza →"));
+  droite.append(panneau);
+  v.append(el("div", { class: "deux-colonnes" }, gauche, droite));
+}
+
+// ---------- Bibliothèque ----------
+function vueBibliotheque(v) {
+  v.append(el("div", { class: "ligne", style: "margin:0 0 14px" }, el("h2", { style: "margin:0;flex:1" }, "Bibliothèque ", el("small", { style: "color:var(--gris);font-weight:500;font-size:15px" }, `${fiches.length} jeu${fiches.length > 1 ? "x" : ""}`)),
+    el("button", { class: "b", onclick: () => roue(filtrees()) }, "🎡 Roue de la fortune"),
+    el("button", { class: "b", onclick: () => veille(true) }, "Mur de jaquettes")));
+  if (!fiches.length) return v.append(el("div", { class: "vide" }, "Aucun jeu pour l'instant. Range tes propres copies dans ton dossier de jeux (un sous-dossier par console), puis rescanne."));
+  const presentes = consolesTriees().filter((c) => fiches.some((f) => f.console === c.console));
+  const collections = [...new Set(fiches.flatMap((f) => f.perso?.collections || []))].sort();
+  const etiquettes = [...new Set(fiches.flatMap((f) => f.perso?.etiquettes || []))].sort();
+  const puce = (id, nom) => el("button", { class: "b" + (filtre === id ? " actif" : ""), onclick: () => { filtre = filtre === id ? null : id; son("deplacer"); dessiner(); } }, nom);
+  v.append(el("div", { class: "filtres" }, el("button", { class: "b" + (!filtre ? " actif" : ""), onclick: () => { filtre = null; son("deplacer"); dessiner(); } }, "Tous"),
+    presentes.map((c) => puce(c.console, c.nom)),
+    puce("@2", "2 joueurs et +"), puce("@4", "4 joueurs"), puce("@net", "Netplay testé"),
+    puce("@a_faire", "À faire"), puce("@en_cours", "En cours"), puce("@fini", "Finis"),
+    collections.map((c) => puce("#" + c, "📁 " + c)), etiquettes.map((e) => puce("%" + e, "🏷 " + e))));
+  v.append(mosaique(filtrees()));
+  const series = seriesDe(fiches);
+  if (series.length) {
+    v.append(el("h3", {}, "Séries"));
+    for (const [nom, jeux] of series) v.append(el("div", { style: "margin-bottom:10px" }, el("b", {}, `${nom} (${jeux.length})`), rangee(jeux)));
+  }
+}
+function filtrees() {
+  const f = filtre;
+  return fiches.filter((x) => {
+    if (!f) return true;
+    if (f === "@2") return x.joueurs >= 2;
+    if (f === "@4") return x.joueurs >= 4;
+    if (f === "@net") return x.netplay;
+    if (f === "@fini") return ["fini", "cent"].includes(x.perso?.statut);
+    if (f.startsWith("@")) return x.perso?.statut === f.slice(1);
+    if (f.startsWith("#")) return (x.perso?.collections || []).includes(f.slice(1));
+    if (f.startsWith("%")) return (x.perso?.etiquettes || []).includes(f.slice(1));
+    return x.console === f;
+  });
+}
+// Les séries : les jeux qui partagent le début de leur titre (« Mario Party », « Zelda »).
+function seriesDe(liste) {
+  const cle = (t) => t.replace(/^(the|le|la|les)\s+/i, "").split(/[:\-–]|\s\d|\s(?:II|III|IV|V|VI|64|DS|Advance)\b/)[0].trim().toLowerCase();
+  const groupes = new Map();
+  for (const f of liste) { const k = cle(f.titre); if (k.length < 3) continue; if (!groupes.has(k)) groupes.set(k, []); groupes.get(k).push(f); }
+  return [...groupes.entries()].filter(([, l]) => l.length > 1).map(([k, l]) => [l[0].titre.slice(0, k.length).trim() || k, l]).sort((a, b) => b[1].length - a[1].length);
+}
+
+// ---------- Roue de la fortune ----------
+function roue(liste) {
+  liste = liste.slice(0, 16);
+  if (liste.length < 2) return dire("Il faut au moins deux jeux pour faire tourner la roue.", "erreur");
+  const pas = 360 / liste.length;
+  const couleurs = liste.map((f, i) => `${COULEUR[f.console] || "#7c5cff"} ${i * pas}deg ${(i + 1) * pas}deg`).join(",");
+  const disque = el("div", { class: "roue", style: `background:conic-gradient(${couleurs})` }, liste.map((f, i) => el("span", { style: `transform:rotate(${i * pas + pas / 2 - 90}deg) translate(30px,-6px)` }, f.titre.slice(0, 22))));
+  const gagnant = Math.floor(Math.random() * liste.length);
+  ouvrirVoile(el("h2", { style: "text-align:center" }, "Roue de la fortune"), el("div", { class: "fleche-roue" }, "▼"), disque, el("div", { class: "ligne", style: "justify-content:center" }, el("button", { class: "b", onclick: fermerVoile }, "Fermer")));
+  son("entrer");
+  setTimeout(() => { disque.style.transform = `rotate(${360 * 6 - (gagnant * pas + pas / 2)}deg)`; }, 50);
+  // Roue fermée avant la fin : elle ne rouvre rien derrière le dos.
+  setTimeout(() => { if ($("#voile").hidden || !disque.isConnected) return; son("valider"); dire(`La roue a choisi : ${liste[gagnant].titre} !`, "ok"); ouvrirFiche(liste[gagnant]); }, 4500);
+}
+
+// ---------- Écran de veille / mur de jaquettes ----------
+let inactif = Date.now();
+function veille(demande = false) {
+  if (!fiches.length) return;
+  const zone = $("#veille");
+  const liste = [...fiches].sort(() => Math.random() - .5);
+  const tout = liste.concat(liste, liste, liste).slice(0, Math.max(48, liste.length * 2));
+  const heure = el("div", { class: "heure" }, $("#heure").textContent);
+  zone.replaceChildren(el("div", { class: "defile" }, tout.map((f) => jaquette(f, { statique: true }))), heure);
+  zone.hidden = false; zone.dataset.demande = demande ? "1" : "";
+}
+function reveil() { inactif = Date.now(); const z = $("#veille"); if (!z.hidden) { z.hidden = true; z.replaceChildren(); son("retour"); return true; } return false; }
+["mousemove", "keydown", "mousedown", "wheel"].forEach((t) => document.addEventListener(t, (e) => { if (reveil() && t !== "mousemove") e.preventDefault(); }, true));
+setInterval(() => { if (Date.now() - inactif > 5 * 60 * 1000 && $("#veille").hidden && $("#voile").hidden && document.hasFocus()) veille(); }, 30000);
+
+function vueConsole(v) {
+  const c = etat.consoles.find((x) => x.console === consoleActive);
+  const liste = fiches.filter((f) => f.console === consoleActive);
+  v.append(el("div", { class: "ligne" }, el("h2", { style: "margin:0;flex:1" }, c.nom),
+    el("button", { class: "b", title: "Ouvre le dossier où ranger les jeux de cette console", onclick: () => essayer(() => invoke("retro_ouvrir_dossier_jeux", { console: c.console })).catch(() => {}) }, "📁 Dossier des jeux"),
+    el("button", { class: "b", onclick: () => ouvrirAssistant(c.console) }, c.configuree ? "Reconfigurer la manette" : "Configurer (première fois)")));
+  for (const m of c.manques) v.append(el("div", { class: "carte", style: "margin:8px 0;color:var(--attention)" }, m,
+    c.installable ? el("button", { class: "b", style: "margin-left:10px", onclick: () => aller("installation") }, "Installer") : el("button", { class: "b", style: "margin-left:10px", onclick: () => invoke("retro_ouvrir_bios") }, "Ouvrir le dossier BIOS")));
+  if (!liste.length) return v.append(el("div", { class: "vide" }, `Aucun jeu ici. Range tes propres copies dans le sous-dossier « ${consoleActive} » de ton dossier de jeux, puis rescanne.${consoleActive === "arcade" ? " Pour l'arcade, garde les fichiers .zip tels quels (jeux FinalBurn Neo)." : ""}`));
+  v.append(mosaique(liste));
+}
+
+function ligneJeu(f) {
+  const choix = el("select", {}, f.variantes.map((x) => el("option", { value: x.chemin }, `${x.mod_installe ? "MOD · " : ""}${REGIONS[x.region] || "?"} · ${x.nom}`)));
+  const statut = { parfait: "ok", bugs_connus: "att", injouable: "err" }[f.statut] || "";
+  const zoneMods = el("div", { style: "width:100%;display:none" });
+  return el("div", {},
+    el("div", { class: "ligne" }, el("span", { class: "badge " + statut, title: f.notes }, f.statut_texte),
+      f.joueurs > 1 ? el("span", { class: "badge" }, `${f.joueurs} joueurs`) : null,
+      f.netplay ? el("span", { class: "badge ok" }, "Netplay testé") : null,
+      f.variantes[0].reconnu ? el("span", { class: "badge" }, "Copie vérifiée") : null,
+      duree(f.temps) ? el("span", { class: "badge" }, duree(f.temps)) : null),
+    f.notes ? el("p", { style: "color:var(--gris);margin:4px 0" }, f.notes) : null,
+    el("div", { class: "ligne" }, el("label", {}, "Version"), choix),
+    el("div", { class: "ligne" },
+      el("button", { class: "p", onclick: () => { fermerVoile(); lancer(choix.value, f.titre); } }, "▶ Jouer"),
+      el("button", { class: "b", onclick: () => { roomJeu = choix.value; fermerVoile(); aller("room"); } }, "En ligne"),
+      el("button", { class: "b", title: "Mods et variantes", onclick: async () => {
+        zoneMods.style.display = zoneMods.style.display === "none" ? "block" : "none";
+        const mods = await invoke("retro_mods", { chemin: choix.value }).catch(() => []);
+        zoneMods.replaceChildren(mods.length ? el("div", { class: "grille" }, mods.map((m) => el("div", { class: "ligne" },
+          el("span", { style: "flex:1" }, `${m.nom} v${m.version}${m.auteur ? " — " + m.auteur : ""}`), el("small", { style: "color:var(--gris)" }, m.notes),
+          el("button", { class: "b", onclick: () => essayer(async () => { await invoke("retro_installer_mod", { id: m.id, chemin: choix.value }); await scanner(); }, `${m.nom} installé : la variante apparaît dans la liste des versions.`) }, "Installer")))) : el("small", { style: "color:var(--gris)" }, "Aucun mod connu pour cette version."));
+      } }, "Mods")),
+    zoneMods);
+}
+
+const ASTUCES = [
+  "L1 + R1 + Start + Select te ramène au launcher depuis n'importe quel jeu.",
+  "L3 + R3 ouvre le menu rapide : sauvegarder, charger, quitter.",
+  "Espace accélère le jeu : pratique pour les dialogues.",
+  "Ta partie est sauvegardée en quittant : tu reprendras au même endroit.",
+  "Dans la fiche d'un jeu, l'onglet Réglages change l'image ou le volume pour ce jeu seulement.",
+  "★ dans la fiche d'un jeu l'épingle en haut de l'accueil.",
+  "Le bouton « Inviter des potes » ouvre une room sur le jeu en cours.",
+  "Sur NES et SNES, la réduction de latence rend les sauts plus précis.",
+  "Les codes de triche se gèrent dans l'onglet Codes de la fiche du jeu.",
+];
+let rappel = null;
+async function lancer(chemin, titre) {
+  son("entrer");
+  ouvrirVoile(el("div", { class: "chargement" }, el("h2", {}, `Lancement de ${titre}…`), el("div", { class: "barre" }, el("div", { style: "width:60%" })),
+    el("div", { class: "astuce" }, "Astuce : " + ASTUCES[Math.floor(Math.random() * ASTUCES.length)])));
+  try {
+    const maj = await invoke("retro_avant_lancement", { chemin });
+    if (maj) dire(maj, "ok");
+    await invoke("retro_lancer", { chemin });
+    const salon = ficheDe(chemin)?.perso?.discord;
+    if (salon) invoke("retro_ouvrir_lien", { url: salon }).catch(() => {});
+    dire(`${titre} est lancé. Échap ou L1+R1+Start+Select pour revenir. Menu rapide : L3+R3.`, "ok");
+  } catch (e) { dire(String(e), "erreur"); son("erreur"); }
+  setTimeout(() => fermerVoile(true), 1500);
+}
+
+// ---------- Plaza ----------
+let animPlaza = null;
+function arreterPlaza() { if (animPlaza) cancelAnimationFrame(animPlaza); animPlaza = null; }
+async function vuePlaza(v) {
+  const croises = await invoke("retro_croises").catch(() => []);
+  // La bande en ligne, d'après le site SQUAD//LOG (vide hors de l'app SQUAD).
+  const squad = await invoke("retro_squad_en_ligne").catch(() => []);
+  const enRoom = new Set((room?.places || []).map((p) => p.pseudo.toLowerCase()));
+  const habitants = [{ pseudo: monPseudo(), avatar: monAvatar(), moi: true, texte: room ? `dans la room ${room.titre}` : "toi" }];
+  for (const p of room?.places || []) if (p.pseudo.toLowerCase() !== monPseudo().toLowerCase()) habitants.push({ pseudo: p.pseudo, avatar: p.avatar || avatarDe(p.pseudo), present: true, texte: `dans ta room · ${p.pret ? "prêt" : "pas prêt"}` });
+  const deja = new Set([...enRoom, monPseudo().toLowerCase()]);
+  for (const p of squad) {
+    if (deja.has(p.pseudo.toLowerCase())) continue;
+    deja.add(p.pseudo.toLowerCase());
+    const connu = croises.find((c) => c.pseudo.toLowerCase() === p.pseudo.toLowerCase());
+    habitants.push({ pseudo: p.pseudo, avatar: connu?.avatar || avatarDe(p.pseudo), present: true, pote: p,
+      texte: p.room_lien ? `room ouverte : ${p.room_titre} (${p.room_joueurs}/${p.room_places})` : p.titre ? `joue à ${p.titre}` : "en ligne sur SQUAD" });
+  }
+  for (const c of croises.slice(0, 14)) if (!deja.has(c.pseudo.toLowerCase())) habitants.push({ pseudo: c.pseudo, avatar: c.avatar, absent: true, texte: `vu ${ilYa(c.vu)}${c.jeu ? " · " + c.jeu : ""}`, croise: c });
+  v.append(el("h2", {}, "Plaza"));
+  const scene = el("div", { class: "plaza" }, el("div", { class: "bulle-fond", style: "width:180px;height:180px;left:8%;top:-40px" }), el("div", { class: "bulle-fond", style: "width:120px;height:120px;right:12%;top:30px" }), el("div", { class: "sol" }));
+  const infos = el("div", { class: "carte", style: "margin-top:12px" }, el("small", {}, "Clique sur quelqu'un."));
+  const etres = habitants.map((h, i) => {
+    const b = el("button", { class: "habitant" + (h.moi ? " moi" : "") + (h.absent ? " absent" : ""), title: h.texte, onclick: () => montrer(h) },
+      el("span", { class: "nom" }, h.pseudo), avatar(h.avatar, h.moi ? 104 : 88));
+    scene.append(b);
+    return { b, x: 6 + ((i * 37) % 84), cible: Math.random() * 84 + 4, vitesse: .04 + Math.random() * .05, pause: Math.random() * 120 };
+  });
+  function montrer(h) {
+    son("valider");
+    infos.replaceChildren(el("div", { style: "display:flex;gap:14px;align-items:center" }, avatar(h.avatar, 56),
+      el("div", { style: "flex:1" }, el("b", {}, h.pseudo), el("small", {}, h.texte)),
+      h.moi ? el("button", { class: "b", onclick: () => ecranCreateur(compteActif(), false) }, "Modifier mon avatar")
+        : h.pote?.room_lien ? el("button", { class: "p", onclick: () => rejoindreLien(h.pote.room_lien) }, "Rejoindre sa room")
+        : h.croise ? el("button", { class: "p", onclick: () => { if (h.croise.jeu) { const f = fiches.find((x) => x.titre.toLowerCase() === h.croise.jeu.toLowerCase()); if (f) roomJeu = f.variantes[0].chemin; } aller("room"); dire(`Ouvre la room puis envoie le lien à ${h.pseudo}.`); } }, "L'inviter à jouer")
+        : el("button", { class: "b", onclick: () => aller("room") }, "Voir la room")));
+  }
+  v.append(scene, infos,
+    el("p", { style: "color:var(--gris);font-size:12px" }, squad.length ? "La plaza montre toi, ta room, la bande connectée à SQUAD//LOG (en direct) et les potes croisés en ligne." : "La plaza montre toi, ta room et les potes croisés en ligne. Ouvre SQUAD//RETRO depuis l'app SQUAD connectée pour voir la bande en direct."));
+  const bouger = () => {
+    for (const e of etres) {
+      if (e.pause > 0) { e.pause--; e.b.classList.remove("bouge"); }
+      else {
+        const d = e.cible - e.x;
+        if (Math.abs(d) < .3) { e.pause = 60 + Math.random() * 200; e.cible = Math.random() * 84 + 4; }
+        else { e.x += Math.sign(d) * e.vitesse; e.b.classList.add("bouge"); e.b.classList.toggle("gauche", d < 0); }
+      }
+      e.b.style.left = `${e.x}%`;
+    }
+    animPlaza = requestAnimationFrame(bouger);
+  };
+  etres.forEach((e) => e.b.style.left = `${e.x}%`);
+  demarrerPlaza = () => { if (window.requestAnimationFrame) animPlaza = requestAnimationFrame(bouger); };
+}
+let demarrerPlaza = () => {};
+
+// ---------- Installation ----------
+let progres = null;
+async function installation(v) {
+  v.append(el("h2", {}, "Émulateurs"));
+  v.append(el("p", { style: "color:var(--gris)" }, "SQUAD installe et met à jour RetroArch, ses moteurs et Dolphin tout seul, uniquement dans les versions validées : tout le monde a la même version, le netplay reste compatible."));
+  const barre = el("div", { class: "barre" }, el("div"));
+  const texte = el("div", { style: "color:var(--gris)" });
+  const bouton = el("button", { class: "p", onclick: async () => {
+    bouton.disabled = true;
+    progres = (p) => { barre.firstChild.style.width = `${p.total ? (100 * p.fait / p.total) : 100}%`; texte.textContent = p.etape === "Terminé" ? "Terminé." : `${p.etape} : ${p.composant} (${p.fait + 1}/${p.total})`; };
+    try { const faits = await invoke("retro_installer"); dire(faits.length ? `Installé ou mis à jour : ${faits.join(", ")}.` : "Tout est déjà à jour.", "ok"); son("valider"); }
+    catch (e) { dire(String(e), "erreur"); son("erreur"); }
+    bouton.disabled = false; await rafraichir(); if (vue === "installation") dessiner();
+  } }, "Installer / mettre à jour");
+  v.append(el("div", { class: "ligne" }, bouton), barre, texte);
+  // La Switch : Nextendo, avec les clés et le firmware de sa propre console.
+  const sw = await invoke("retro_etat_switch").catch(() => null);
+  if (sw) {
+    const etape = !sw.installe ? "Installe d'abord les émulateurs (bouton ci-dessus)." : !sw.cles ? "Il manque les clés de ta Switch (prod.keys)." : !sw.firmware ? "Il manque le firmware : ouvre Nextendo, puis Outils > Installer un firmware." : "Prête : tes jeux Switch se lancent depuis la bibliothèque.";
+    v.append(el("h3", {}, "Switch (Nextendo)"),
+      el("div", { class: "jeu" }, el("div", { class: "titre" }, "Nextendo", el("small", {}, etape)),
+        el("span", { class: "badge " + (sw.installe && sw.cles && sw.firmware ? "ok" : "att") }, sw.installe && sw.cles && sw.firmware ? "Prête" : "À finir"),
+        el("button", { class: "b", onclick: () => essayer(async () => { const ok = await invoke("retro_cles_switch"); dessiner(); return ok; }, (ok) => ok ? "Clés de ta Switch enregistrées." : "Annulé.").catch(() => {}) }, "Clés de ma Switch…"),
+        el("button", { class: "b", onclick: () => essayer(() => invoke("retro_ouvrir_nextendo"), "Nextendo s'ouvre : firmware (Outils), compte Nextendo (Actions), manette (Options > Réglages > Entrées).").catch(() => {}) }, "Ouvrir Nextendo")),
+      el("p", { style: "color:var(--gris)" }, "Pour jouer en ligne : dans Nextendo, Actions > Nextendo Network sign-in avec ton compte nextendo.network, puis le mode en ligne du jeu. La manette se règle une fois dans Nextendo."));
+  }
+  v.append(el("h3", {}, "Installé sur ce PC"));
+  const integrite = await invoke("retro_integrite");
+  const lignes = Object.entries(etat.versions);
+  if (!lignes.length) v.append(el("div", { class: "vide" }, "Rien pour l'instant."));
+  for (const [nom, version] of lignes) {
+    const abimes = integrite[nom] || [];
+    v.append(el("div", { class: "jeu" }, el("div", { class: "titre" }, nom, el("small", {}, `version ${version}`)),
+      el("span", { class: "badge " + (abimes.length ? "err" : "ok") }, abimes.length ? `${abimes.length} fichier(s) abîmé(s) : clique sur Installer pour réparer` : "Intact"),
+      el("button", { class: "b", onclick: () => essayer(async () => { const r = await invoke("retro_retour_arriere", { nom }); await rafraichir(); return r; }, (r) => `${nom} est revenu à la version ${r}.`) }, "Revenir à la version précédente")));
+  }
+}
+
+// ---------- Assistant de première configuration ----------
+async function ouvrirAssistant(console) {
+  const a = await invoke("retro_assistant", { console });
+  assistantEnCours = { console, ...a, i: 0, attend: null };
+  aller("assistant");
+}
+function assistant(v) {
+  const a = assistantEnCours, c = etat.consoles.find((x) => x.console === a.console), etape = a.etapes[a.i];
+  v.append(el("h2", {}, `${c.nom} — configuration (${a.i + 1}/${a.etapes.length})`));
+  const suivant = el("button", { class: "p", onclick: () => { a.i++; son("deplacer"); if (a.i >= a.etapes.length) return terminerAssistant(); dessiner(); } }, a.i === a.etapes.length - 1 ? "Terminer" : "Suivant");
+  const precedent = el("button", { class: "b", disabled: a.i === 0, onclick: () => { a.i--; dessiner(); } }, "Précédent");
+  if (etape.type === "manette") {
+    v.append(el("p", {}, etat.manettes.length ? `Manette détectée : ${etat.manettes.join(", ")}. SQUAD propose une disposition pour la ${c.nom} ; tu pourras la tester à l'étape suivante.` : "Aucune manette détectée : branche ta manette (Xbox, PlayStation, Switch Pro…). Le clavier marche aussi, mais la manette, c'est mieux."));
+  } else if (etape.type === "test") {
+    v.append(el("p", {}, "Appuie sur chaque bouton de ta manette : la touche de la console qu'il commande s'allume. Pour changer, clique sur une touche puis appuie sur le bouton voulu."));
+    const pad = el("div", { class: "pad" }, etape.boutons.map((b) => el("div", { class: "touche" + (a.attend === b.id ? " attend" : ""), "data-id": b.id, onclick: () => { a.attend = b.id; dire(`Appuie sur le bouton de ta manette pour « ${b.nom} »…`); dessiner(); } },
+      b.nom, el("small", {}, NOMS_PAD[a.mapping[b.id]] || a.mapping[b.id]))));
+    v.append(pad);
+    const conflits = Object.values(a.mapping).filter((x, i, t) => t.indexOf(x) !== i);
+    if (conflits.length) v.append(el("div", { style: "color:var(--attention)" }, `Attention : ${conflits.map((x) => NOMS_PAD[x]).join(", ")} sert deux fois.`));
+    v.append(el("div", { class: "ligne" }, el("button", { class: "b", onclick: () => { for (const b of etape.boutons) a.mapping[b.id] = b.par_defaut; dessiner(); } }, "Remettre par défaut")));
+  } else if (etape.type === "wiimote") {
+    v.append(el("p", {}, "Avec quoi joues-tu à la Wii ?"));
+    for (const [val, txt] of [["simulee", "Ma manette (Classic Controller simulé) — parfait pour la plupart des jeux"], ["vraie", "Une vraie Wiimote (Bluetooth ou Mayflash DolphinBar)"]])
+      v.append(el("div", { class: "ligne" }, el("button", { class: a.profil.wiimote === val ? "p" : "b", onclick: () => { a.profil.wiimote = val; dessiner(); } }, txt)));
+  } else if (etape.type === "bios") {
+    const manque = c.manques.find((m) => m.includes("BIOS"));
+    v.append(el("p", {}, manque ? manque + " Puis clique sur Vérifier." : "BIOS trouvé et valide ✔"));
+    v.append(el("div", { class: "ligne" }, el("button", { class: "b", onclick: () => invoke("retro_ouvrir_bios") }, "Ouvrir le dossier BIOS"), el("button", { class: "b", onclick: async () => { await rafraichir(); dessiner(); } }, "Vérifier")));
+  } else if (etape.type === "image") {
+    v.append(el("p", {}, "Quel rendu préfères-tu ?"));
+    for (const [val, txt] of [["pixel_net", "Pixel net — les pixels bien carrés"], ["cathodique", "Écran cathodique — comme sur la télé de l'époque"], ["lisse", "Lissé — image adoucie"]])
+      v.append(el("div", { class: "ligne" }, el("button", { class: a.profil.image === val ? "p" : "b", onclick: () => { a.profil.image = val; dessiner(); } }, txt)));
+    v.append(el("div", { class: "ligne" }, el("label", {}, "Rembobinage"), el("input", { type: "checkbox", checked: a.profil.rembobinage, onchange: (e) => a.profil.rembobinage = e.target.checked })));
+    if (["gamecube", "wii"].includes(a.console)) v.append(el("div", { class: "ligne" }, el("label", {}, "Écran large 16:9"), el("input", { type: "checkbox", checked: a.profil.ecran_large, onchange: (e) => a.profil.ecran_large = e.target.checked })));
+  } else if (etape.type === "partie_test") {
+    v.append(el("p", {}, "On enregistre tes choix et on lance ton premier jeu de la console pendant 30 secondes pour vérifier."));
+    v.append(el("div", { class: "ligne" }, el("button", { class: "b", onclick: async () => { await enregistrerProfil(false); essayer(() => invoke("retro_partie_test", { console: a.console }), (t) => `${t} tourne 30 secondes…`).catch(() => {}); } }, "Lancer la partie test"),
+      el("button", { class: "b", onclick: () => invoke("retro_arreter_partie_test") }, "Arrêter")));
+  }
+  v.append(el("div", { class: "ligne", style: "margin-top:20px" }, precedent, suivant, el("button", { class: "b", onclick: () => aller("console", a.console) }, "Annuler")));
+}
+async function enregistrerProfil(fini) {
+  const a = assistantEnCours;
+  await invoke("retro_enregistrer_profil", { profil: { ...a.profil, mapping: a.mapping, configure: fini || a.profil.configure } });
+}
+async function terminerAssistant() {
+  try { await enregistrerProfil(true); dire("Configuration enregistrée.", "ok"); son("valider"); await rafraichir(); aller("console", assistantEnCours.console);
+    // Lancé depuis l'assistant de démarrage : on y revient, à l'étape suivante.
+    if (!memo.lire("assistant-fait") && memo.lire("assistant-etape") === "5") assistantDemarrage(5); }
+  catch (e) { assistantEnCours.i--; dire(String(e), "erreur"); dessiner(); }
+}
+
+// ---------- Room et netplay ----------
+let roomJeu = null, lienRoom = null, compte = null, lienAttendu = null;
+// Une invitation reçue (depuis le site, la plaza…) : on ouvre « Jouer en ligne » dessus.
+// Le lien à partager : une page web qui ouvre l'appli, ou propose de l'installer.
+const lienWeb = (lien) => `https://reskell.github.io/Squad-retro/rejoindre/#${encodeURIComponent(lien)}`;
+function rejoindreLien(lien) { fermerVoile(true); lienAttendu = lien; aller("room"); dire("Invitation reçue : choisis ta version du jeu puis clique sur Rejoindre.", "ok"); }
+listen("retro-invitation", ({ payload }) => rejoindreLien(payload));
+// La bande change (branchement SQUAD//LOG) : on redessine seulement si
+// quelque chose a bougé, pour ne pas faire sauter l'accueil toutes les 45 s.
+let derniereBande = "";
+listen("retro-squad", async () => {
+  const bande = JSON.stringify(await invoke("retro_squad_en_ligne").catch(() => []));
+  if (bande === derniereBande) return;
+  derniereBande = bande;
+  if (["plaza", "accueil"].includes(vue) && $("#voile").hidden) dessiner();
+});
+listen("retro-log", ({ payload }) => {
+  if (payload?.Err) { dire(payload.Err, "erreur"); son("erreur"); }
+  else { dire(`Branché à SQUAD//LOG${payload?.Ok?.pseudo ? " : salut " + payload.Ok.pseudo : ""} !`, "ok"); son("valider"); }
+  apresConnexionLog?.(); if (vue === "reglages" && $("#voile").hidden) dessiner();
+});
+function vueRoom(v) {
+  v.append(el("h2", {}, "Jouer en ligne"));
+  if (room) return dessinerRoom(v);
+  const jeux = fiches.flatMap((f) => f.variantes.map((x) => ({ f, x })));
+  const choixJeu = () => el("select", { style: "min-width:320px", onchange: (e) => roomJeu = e.target.value },
+    jeux.map(({ f, x }) => el("option", { value: x.chemin, selected: x.chemin === roomJeu }, `${f.console_nom} · ${f.titre} (${REGIONS[x.region]})${f.netplay ? " ✔" : ""}`)));
+  if (!roomJeu && jeux.length) roomJeu = jeux[0].x.chemin;
+  const parRelais = !!etat.reglages.relais;
+  const adresse = el("input", { placeholder: parRelais ? "Inutile : tu passes par le relais" : "Ton adresse (IP publique ou Tailscale)", value: memo.lire("adresse") || "", disabled: parRelais });
+  const mdp = el("input", { placeholder: "Mot de passe (facultatif)" });
+  const max = el("select", {}, [2, 3, 4, 8].map((n) => el("option", { value: n, selected: n === 4 }, `${n} joueurs max`)));
+  v.append(el("div", { class: "carte" }, el("b", {}, "Héberger une partie"),
+    el("div", { class: "ligne" }, el("label", {}, "Jeu"), choixJeu()),
+    el("div", { class: "ligne" }, el("label", {}, "Adresse"), adresse),
+    el("div", { class: "ligne" }, el("label", {}, "Room"), max, mdp),
+    el("small", {}, parRelais ? `Par le relais ${etat.reglages.relais} : personne n'a de port à ouvrir.` : "Tes potes doivent pouvoir te joindre : même réseau, Tailscale, ports 55435-55436 ouverts sur ta box, ou un relais (Réglages > Jeu en ligne)."),
+    el("div", { class: "ligne" }, el("button", { class: "p", onclick: () => ouvrirRoom(false) }, "Ouvrir la room"),
+      el("button", { class: "b", title: "Ouvre la room, le salon Discord du jeu et l'annonce à la bande en une fois", onclick: () => ouvrirRoom(true) }, "Soirée en un clic"))));
+  async function ouvrirRoom(soiree) {
+    await alerteBatteries();
+    await essayer(async () => {
+      memo.ecrire("adresse", adresse.value.trim());
+      lienRoom = await invoke("retro_heberger", { chemin: roomJeu, max: Number(max.value), motDePasse: mdp.value, adresse: adresse.value.trim() || "127.0.0.1" });
+      await navigator.clipboard.writeText(lienWeb(lienRoom)).catch(() => {});
+      if (soiree) {
+        const f = fiches.find((x) => x.variantes.some((v) => v.chemin === roomJeu));
+        if (f?.perso?.discord) await invoke("retro_ouvrir_lien", { url: f.perso.discord }).catch(() => {});
+      }
+    }, soiree ? "Soirée lancée : room ouverte, lien copié pour Discord, salon vocal ouvert, la bande la voit sur le site." : "Room ouverte : le lien d'invitation est copié, colle-le sur Discord.").catch(() => {});
+  }
+  const lien = el("input", { placeholder: "Colle le lien d'invitation", style: "flex:1", value: lienAttendu || "" });
+  const mdp2 = el("input", { placeholder: "Mot de passe (si demandé)" });
+  const info = el("small", { style: "color:var(--gris)" });
+  lien.addEventListener("change", async () => {
+    try {
+      info.textContent = "Vérification de ta version du jeu…";
+      const verif = await invoke("retro_verifier_invitation", { lien: lien.value });
+      const inv = verif.invitation;
+      if (verif.mon_fichier) roomJeu = verif.mon_fichier;
+      else if (verif.autres_versions.length) roomJeu = verif.autres_versions[0];
+      const version = verif.mon_fichier ? (inv.sha1 ? " · ✔ tu as exactement la même version" : "")
+        : verif.autres_versions.length ? " · ✖ ta version est différente de celle de l'hôte : la partie se désynchroniserait" : " · ✖ tu n'as pas ce jeu dans ta bibliothèque";
+      info.textContent = `${inv.titre} (${NOMS_CONSOLES()[inv.console] || inv.console})${inv.privee ? " · mot de passe demandé" : ""}${version}`;
+      if (verif.a_installer.length) {
+        info.textContent += ` · mise à jour des émulateurs (${verif.a_installer.join(", ")})…`;
+        await invoke("retro_installer").then(rafraichir).catch((e) => { info.textContent += ` ${e}`; });
+        info.textContent = info.textContent.replace(/ · mise à jour des émulateurs[^·]*$/, " · émulateurs à jour");
+      }
+      if (inv.relais) info.textContent += " · par le relais";
+      else {
+        const [ms, q] = await invoke("retro_ping", { adresse: inv.adresse, port: inv.port }).catch(() => [null, "L'hôte ne répond pas"]);
+        info.textContent += ms != null ? ` · ping ${ms} ms : ${q}` : ` · ${q}`;
+      }
+    } catch (e) { info.textContent = String(e); }
+  });
+  if (lienAttendu) { lienAttendu = null; setTimeout(() => lien.dispatchEvent(new Event("change")), 0); }
+  v.append(el("div", { class: "carte", style: "margin-top:12px" }, el("b", {}, "Rejoindre une partie"),
+    el("div", { class: "ligne" }, lien), info,
+    el("div", { class: "ligne" }, el("label", {}, "Ma version du jeu"), choixJeu()),
+    el("div", { class: "ligne" }, mdp2, el("button", { class: "p", onclick: () => alerteBatteries().then(() => essayer(() => invoke("retro_rejoindre", { lien: lien.value, chemin: roomJeu, motDePasse: mdp2.value, spectateur: false }), "Connexion à la room…")).catch(() => {}) }, "Rejoindre"),
+      el("button", { class: "b", title: "Regarder la partie sans jouer (consoles RetroArch)", onclick: () => essayer(() => invoke("retro_rejoindre", { lien: lien.value, chemin: roomJeu, motDePasse: mdp2.value, spectateur: true }), "Tu regardes la partie : tu la verras au lancement.").catch(() => {}) }, "👀 Regarder"))));
+}
+function dessinerRoom(v) {
+  const moi = etat.reglages.pseudo || "Joueur", hote = room.hote === moi;
+  const ports = Array.from({ length: Math.min(room.max, 8) }, (_, i) => i + 1);
+  const message = el("input", { placeholder: "Écris un message…", style: "flex:1", maxlength: 200, onkeydown: (e) => { if (e.key === "Enter") envoyer(); } });
+  const envoyer = () => { const t = message.value.trim(); if (!t) return; invoke("retro_dire", { texte: t }).catch((e) => dire(String(e), "erreur")); message.value = ""; };
+  const chat = el("div", { class: "chat" }, (room.messages || []).map((m) => el("div", {}, el("b", {}, m.pseudo), " : ", m.texte)));
+  const reserve = el("input", { placeholder: "Pseudo d'un pote" });
+  v.append(el("div", { class: "carte" }, el("b", {}, `${room.titre} — room de ${room.hote}`),
+    el("small", {}, `${room.places.length}/${room.max} joueurs${room.privee ? " · privée" : ""}${(room.reserves || []).length ? ` · places gardées pour ${room.reserves.join(", ")}` : ""}`),
+    lienRoom && hote ? el("div", { class: "ligne" }, el("code", { style: "word-break:break-all" }, lienWeb(lienRoom)), el("button", { class: "b", onclick: () => navigator.clipboard.writeText(lienWeb(lienRoom)) }, "Copier le lien")) : null,
+    el("div", { class: "places" }, room.places.map((p) => el("div", { class: "place" },
+      el("span", {}, avatar(p.avatar || avatarDe(p.pseudo), 30), p.pseudo + (p.pseudo === room.hote ? " (hôte)" : "") + (p.spectateur ? " 👀 regarde" : "")),
+      el("span", { style: "display:flex;gap:8px;align-items:center" },
+        p.spectateur ? el("span", { class: "badge" }, "Spectateur") : p.pseudo === moi ? el("select", { title: "Ton port manette (joueur 1, 2…)", onchange: (e) => invoke("retro_choisir_port", { port: Number(e.target.value) }).catch((er) => dire(String(er), "erreur")) },
+          ports.map((n) => el("option", { value: n, selected: p.port === n }, `Manette ${n}`))) : el("span", { class: "badge" }, p.port ? `Manette ${p.port}` : "—"),
+        p.spectateur ? null : el("span", { class: "badge " + (p.pret ? "ok" : "") }, p.pret ? "Prêt" : "Pas prêt"),
+        hote && p.pseudo !== moi ? el("button", { class: "b", title: "Retirer de la room", onclick: () => essayer(() => invoke("retro_exclure", { pseudo: p.pseudo }), `${p.pseudo} a été retiré de la room.`).catch(() => {}) }, "Retirer") : null)))),
+    chat, el("div", { class: "ligne" }, message, el("button", { class: "b", onclick: envoyer }, "Envoyer")),
+    hote ? el("div", { class: "ligne" }, el("label", {}, "Garder une place"), reserve, el("button", { class: "b", onclick: () => essayer(() => invoke("retro_reserver", { pseudo: reserve.value }), "Places mises à jour.").catch(() => {}) }, "Garder / libérer")) : null,
+    compte != null ? el("div", { class: "compte" }, compte) : null,
+    room.etat.etat === "en_jeu" ? el("div", { class: "compte" }, "C'est parti !") : null,
+    el("div", { class: "ligne" },
+      el("button", { class: "b", onclick: () => essayer(() => invoke("retro_pret")).catch(() => {}) }, "Prêt / pas prêt"),
+      hote ? el("button", { class: "p", disabled: !(room.places.filter((p) => !p.spectateur).length >= 2 && room.places.every((p) => p.pret || p.spectateur)), onclick: () => essayer(() => invoke("retro_lancer_room")).catch(() => {}) }, "Lancer la partie") : null,
+      el("button", { class: "b", onclick: async () => { await invoke("retro_quitter_room"); room = null; lienRoom = null; compte = null; dessiner(); } }, "Quitter la room"))));
+  setTimeout(() => { chat.scrollTop = chat.scrollHeight; }, 0);
+}
+listen("retro-room", ({ payload }) => {
+  const avant = room?.places.length || 0;
+  room = payload.room;
+  if (room.places.length > avant && avant) son("entrer");
+  if (payload.dans_ms != null) {
+    const fin = Date.now() + payload.dans_ms;
+    clearInterval(window._compte);
+    window._compte = setInterval(() => { const s = Math.ceil((fin - Date.now()) / 1000); compte = s > 0 ? s : null; if (s <= 0) clearInterval(window._compte); else son("deplacer"); if (vue === "room") dessiner(); }, 1000);
+  } else { compte = null; }
+  const tape = document.activeElement?.matches?.(".carte input");
+  if (vue === "plaza" || (vue === "room" && !tape)) dessiner();
+});
+listen("retro-room-refus", ({ payload }) => { dire(payload, "erreur"); son("erreur"); room = null; if (vue === "room") dessiner(); });
+
+// ---------- Réglages en tuiles ----------
+const TUILES_REGLAGES = [
+  ["squadlog", "SQUAD//LOG", "Brancher ta bande (facultatif)"], ["demarrage", "Assistant de démarrage", "Tout reprendre pas à pas"],
+  ["profil", "Profil", "Avatar, pseudo, entrée"], ["apparence", "Apparence", "Palettes, clair ou sombre"], ["son", "Son", "Sons des menus"],
+  ["manettes", "Manettes", "Assistant par console"], ["maj", "Mises à jour", "Stable ou Bêta"], ["bibliotheque", "Bibliothèque", "Dossiers, doublons, compression"],
+  ["sauvegarde", "Sauvegardes", "NAS, cloud, changer de PC"], ["succes", "RetroAchievements", "Succès et mode difficile"],
+  ["ajouter", "Ajouter des jeux", "Ranger, importer, vérifier"], ["enligne", "Jeu en ligne", "Relais, sauvegarde partagée"], ["telephone", "Téléphone manette", "Un QR code et c'est parti"],
+  ["distance", "Coop à distance", "Wii U, DS, écran partagé"], ["clips", "Clips et stream", "30 secondes, overlay OBS"], ["langue", "Langue et TV", "Français, English, mode TV"],
+  ["diagnostic", "Diagnostic", "Rapport en un clic"],
+];
+async function choisirTheme(changement) {
+  const r = { ...etat.reglages, ...changement };
+  await invoke("retro_choisir_theme", { theme: r.theme || null, clair: !!r.clair, muet: !!r.muet, entrerDirect: !!r.entrer_direct });
+  await rafraichir(); son("valider"); dessiner();
+}
+async function reglages(v) {
+  const r = etat.reglages;
+  v.append(el("h2", {}, "Réglages"));
+  v.append(el("div", { class: "tuiles" }, TUILES_REGLAGES.map(([id, nom, sous]) => el("button", { class: "tuile" + (panneauReglages === id ? " choisie" : " neutre"), onclick: () => { panneauReglages = id; son("deplacer"); dessiner(); } }, el("b", {}, nom), el("small", {}, sous)))));
+  const p = el("div", { style: "margin-top:20px" }); v.append(p);
+  const titre = (t) => p.append(el("h3", {}, t));
+
+  if (panneauReglages === "squadlog") { await panneauSquadLog(p, titre);
+  } else if (panneauReglages === "demarrage") {
+    titre("Assistant de démarrage");
+    p.append(el("p", { style: "color:var(--gris)" }, "Le dossier de tes jeux, les émulateurs, ce que tu dois fournir toi-même, ta manette et ta bande : tout, pas à pas."),
+      el("button", { class: "p", onclick: () => assistantDemarrage(0) }, "Lancer l'assistant"));
+  } else if (panneauReglages === "profil") {
+    titre("Profil");
+    const c = compteActif();
+    p.append(el("div", { class: "carte", style: "display:flex;gap:16px;align-items:center" }, avatar(monAvatar(), 70),
+      el("div", { style: "flex:1" }, el("b", {}, monPseudo()), el("small", {}, c ? "Ce pseudo est celui que voient tes potes en room." : "Pas encore de profil : crée-le pour avoir ton avatar.")),
+      el("button", { class: "p", onclick: () => ecranCreateur(c, false) }, c ? "Modifier mon avatar" : "Créer mon profil"),
+      el("button", { class: "b", onclick: ecranProfils }, "Changer de profil")));
+    p.append(el("div", { class: "ligne" }, el("label", {}, "Au démarrage"), el("select", { onchange: (e) => choisirTheme({ entrer_direct: e.target.value === "1" }) },
+      el("option", { value: "0", selected: !r.entrer_direct }, "Demander « Qui joue ? »"), el("option", { value: "1", selected: !!r.entrer_direct }, "Entrer directement avec le dernier profil"))));
+  } else if (panneauReglages === "apparence") {
+    titre("Palette");
+    p.append(el("div", { class: "tuiles" }, Object.entries(PALETTES).map(([id, [nom, couleur]]) => el("button", { class: "tuile" + ((r.theme || "squad") === id ? " choisie" : ""), style: `--c:${couleur};min-height:70px`, onclick: () => choisirTheme({ theme: id }) }, el("b", {}, nom)))));
+    titre("Luminosité");
+    p.append(el("div", { class: "ligne" }, el("button", { class: r.clair ? "b" : "p", onclick: () => choisirTheme({ clair: false }) }, "Sombre"), el("button", { class: r.clair ? "p" : "b", onclick: () => choisirTheme({ clair: true }) }, "Clair"),
+      el("button", { class: "b", onclick: () => { document.body.classList.toggle("calme"); memo.ecrire("calme", document.body.classList.contains("calme") ? "1" : ""); } }, "Halo du fond on/off")));
+  } else if (panneauReglages === "son") {
+    titre("Son");
+    p.append(el("div", { class: "ligne" }, el("button", { class: r.muet ? "b" : "p", onclick: () => choisirTheme({ muet: false }) }, "Sons des menus activés"), el("button", { class: r.muet ? "p" : "b", onclick: () => choisirTheme({ muet: true }) }, "Muet"), el("button", { class: "b", onclick: () => son("entrer") }, "Tester")));
+  } else if (panneauReglages === "manettes") {
+    titre("Manettes");
+    p.append(el("p", { style: "color:var(--gris)" }, etat.manettes.length ? `Détectée(s) : ${etat.manettes.join(", ")}.` : "Aucune manette détectée."));
+    for (const c of consolesTriees()) p.append(el("div", { class: "jeu" }, el("div", { class: "titre" }, c.nom, el("small", {}, c.configuree ? "Configurée" : "Pas encore configurée")),
+      el("button", { class: "b", onclick: () => ouvrirAssistant(c.console) }, c.configuree ? "Reconfigurer" : "Configurer")));
+    p.append(el("p", { style: "color:var(--gris);font-size:12px" }, "Dans les menus : croix ou stick pour se déplacer, A pour valider, B pour revenir, Y pour un jeu au hasard, Start pour changer de profil."));
+  } else if (panneauReglages === "maj") {
+    titre("Mises à jour");
+    p.append(el("div", { class: "ligne" }, el("label", {}, "Canal"), el("select", { onchange: (e) => invoke("retro_choisir_canal", { canal: e.target.value }).then(rafraichir) },
+      el("option", { value: "stable", selected: r.canal === "stable" }, "Stable (recommandé)"), el("option", { value: "beta", selected: r.canal === "beta" }, "Bêta (pour tester avant la bande)"))));
+    p.append(el("div", { class: "ligne" }, el("label", {}, "RetroArch"), el("code", {}, r.retroarch || "celui installé par SQUAD"),
+      el("button", { class: "b", onclick: () => invoke("retro_choisir_retroarch", {}).then(rafraichir) }, "Utiliser le mien…"),
+      r.retroarch ? el("button", { class: "b", onclick: () => invoke("retro_choisir_retroarch", { oublier: true }).then(rafraichir) }, "Revenir à celui de SQUAD") : null));
+    p.append(el("div", { class: "ligne" }, el("button", { class: "p", onclick: () => aller("installation") }, "Voir les émulateurs")));
+    if (!compteActif()) p.append(el("div", { class: "ligne" }, el("label", {}, "Pseudo en ligne"), el("input", { value: r.pseudo || "", placeholder: "Ton pseudo", onchange: (e) => invoke("retro_choisir_pseudo", { pseudo: e.target.value }).then(rafraichir) })));
+  } else if (panneauReglages === "bibliotheque") {
+    titre("Bibliothèque");
+    p.append(el("div", { class: "ligne" }, el("label", {}, "Dossier des jeux"), el("code", {}, r.dossier_jeux || "non choisi"), el("button", { class: "b", onclick: choisirDossier }, "Choisir…")));
+    p.append(el("div", { class: "ligne" }, el("label", {}, "BIOS"), el("code", {}, etat.dossier_bios), el("button", { class: "b", onclick: () => invoke("retro_ouvrir_bios") }, "Ouvrir")));
+    const doublons = await invoke("retro_doublons");
+    p.append(el("div", { style: "margin-top:10px" }, doublons.length ? `${doublons.length} fichier(s) en double (même contenu) :` : "Aucun doublon."));
+    for (const g of doublons) p.append(el("pre", {}, g.join("\n")));
+    const gros = fiches.flatMap((f) => f.variantes.filter((x) => /\.(iso|gcm|wbfs|cue)$/i.test(x.chemin)).map((x) => ({ f, x })));
+    if (gros.length) {
+      p.append(el("div", { style: "margin-top:10px" }, "Images disque compressables sans perte (RVZ, CHD) :"));
+      for (const { f, x } of gros) p.append(el("div", { class: "ligne" }, el("span", { style: "flex:1" }, x.nom), el("button", { class: "b", onclick: (e) => { e.target.disabled = true; dire(`Compression de ${f.titre}…`); essayer(async () => { const s = await invoke("retro_convertir", { chemin: x.chemin }); await scanner(); return s; }, (s) => `Compressé : ${s}. L'original est toujours là, tu peux le supprimer.`).catch(() => {}); } }, "Compresser")));
+    }
+  } else if (panneauReglages === "succes") {
+    titre("RetroAchievements");
+    const ra = r.retroachievements;
+    if (ra) {
+      p.append(el("div", { class: "carte" }, el("b", {}, `Connecté en tant que ${ra.utilisateur}`),
+        el("small", {}, "Les succès se débloquent dans RetroArch et Dolphin. Le mot de passe n'est pas gardé, seulement un jeton."),
+        el("div", { class: "ligne" }, el("label", {}, "Mode difficile"), el("select", { onchange: (e) => invoke("retro_reglage_ra", { hardcore: e.target.value === "1", deconnecter: false }).then(rafraichir) },
+          el("option", { value: "0", selected: !ra.hardcore }, "Non (sauvegardes instantanées permises)"), el("option", { value: "1", selected: ra.hardcore }, "Oui (succès comptés double)"))),
+        el("div", { class: "ligne" }, el("button", { class: "b", onclick: async () => { await invoke("retro_reglage_ra", { deconnecter: true }); await rafraichir(); dessiner(); } }, "Se déconnecter"))));
+    } else {
+      const u = el("input", { placeholder: "Pseudo RetroAchievements" }), m = el("input", { type: "password", placeholder: "Mot de passe" });
+      p.append(el("p", { style: "color:var(--gris)" }, "Crée un compte gratuit sur retroachievements.org, puis connecte-le ici : les succès marcheront sur toutes les consoles compatibles."),
+        el("div", { class: "ligne" }, u, m, el("button", { class: "p", onclick: () => essayer(async () => { const n = await invoke("retro_connexion_ra", { utilisateur: u.value, motDePasse: m.value, hardcore: false }); m.value = ""; await rafraichir(); dessiner(); return n; }, (n) => `Connecté à RetroAchievements : ${n}.`).catch(() => {}) }, "Se connecter")));
+    }
+    titre("Classement de la bande");
+    const cle = el("input", { type: "password", placeholder: r.ra_cle ? "Clé enregistrée (laisser vide pour la garder)" : "Ta clé d'API web (retroachievements.org > Réglages)", style: "flex:1" });
+    const bande = el("input", { value: (r.ra_bande || []).join(", "), placeholder: "Pseudos RetroAchievements des potes, séparés par des virgules", style: "flex:1" });
+    p.append(el("p", { style: "color:var(--gris)" }, "La clé reste sur ce PC, dans son propre fichier : elle n'est jamais envoyée ailleurs qu'à RetroAchievements."),
+      el("div", { class: "ligne" }, el("label", {}, "Clé d'API web"), cle), el("div", { class: "ligne" }, el("label", {}, "La bande"), bande),
+      el("div", { class: "ligne" }, el("button", { class: "p", onclick: () => essayer(async () => {
+        await invoke("retro_ra_classement_reglages", { cle: cle.value.trim() ? cle.value : null, bande: bande.value.split(",") }); cle.value = ""; await rafraichir();
+      }, "Classement enregistré : il apparaît dans « Mon profil rétro ».").catch(() => {}) }, "Enregistrer"),
+        r.ra_cle ? el("button", { class: "b", onclick: () => essayer(async () => { await invoke("retro_ra_classement_reglages", { cle: "", bande: r.ra_bande || [] }); await rafraichir(); dessiner(); }, "Clé effacée de ce PC.").catch(() => {}) }, "Effacer la clé") : null));
+  } else if (panneauReglages === "sauvegarde") {
+    titre("Synchronisation (NAS, cloud)");
+    p.append(el("p", { style: "color:var(--gris)" }, "Choisis un dossier partagé : un dossier de ton NAS, Google Drive, OneDrive ou Dropbox. Tes sauvegardes s'y copient après chaque partie, et reviennent sur tes autres PC. Le plus récent gagne ; rien n'est jamais effacé."),
+      el("div", { class: "ligne" }, el("label", {}, "Dossier"), el("code", {}, r.dossier_synchro || "aucun"),
+        el("button", { class: "b", onclick: () => invoke("retro_choisir_synchro", {}).then(rafraichir).then(dessiner) }, "Choisir…"),
+        r.dossier_synchro ? el("button", { class: "b", onclick: () => invoke("retro_choisir_synchro", { oublier: true }).then(rafraichir).then(dessiner) }, "Arrêter") : null),
+      r.dossier_synchro ? el("div", { class: "ligne" }, el("button", { class: "p", onclick: () => essayer(() => invoke("retro_synchroniser"), (b) => `Synchronisé : ${b.envoyes} envoyée(s), ${b.recus} récupérée(s).`).catch(() => {}) }, "Synchroniser maintenant")) : null);
+    titre("Sauvegarde complète");
+    p.append(el("div", { class: "ligne" },
+      el("button", { class: "b", onclick: () => essayer(() => invoke("retro_exporter"), (c) => c ? `Sauvegarde écrite : ${c}` : "Annulé.") }, "Exporter tout (changer de PC)"),
+      el("button", { class: "b", onclick: () => essayer(async () => { const n = await invoke("retro_restaurer"); await rafraichir(); return n; }, (n) => n == null ? "Annulé." : `${n} fichiers restaurés.`) }, "Restaurer…")));
+  } else if (panneauReglages === "ajouter") { await panneauAjouter(p, titre);
+  } else if (panneauReglages === "enligne") { await panneauEnLigne(p, titre);
+  } else if (panneauReglages === "telephone") { await panneauTelephone(p, titre);
+  } else if (panneauReglages === "distance") { await panneauDistance(p, titre);
+  } else if (panneauReglages === "clips") { await panneauClips(p, titre);
+  } else if (panneauReglages === "langue") { await panneauLangue(p, titre);
+  } else if (panneauReglages === "diagnostic") {
+    titre("Diagnostic");
+    const rapport = el("pre", {}, await invoke("retro_diagnostic"));
+    p.append(el("div", { class: "ligne" }, el("button", { class: "b", onclick: () => navigator.clipboard.writeText(rapport.textContent).then(() => dire("Rapport copié : colle-le sur Discord.", "ok")) }, "Copier le rapport")), rapport);
+  }
+}
+async function choisirDossier() { if (await invoke("retro_choisir_dossier")) { await rafraichir(); await scanner(); } }
+
+// ---------- Manette : assistant et navigation (mode canapé) ----------
+// Déplacement « spatial » : on va vers l'élément le plus proche dans la direction.
+function voisin(depuis, direction, candidats) {
+  const r0 = depuis.getBoundingClientRect(), cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2;
+  let meilleur = null, score = Infinity;
+  for (const c of candidats) {
+    if (c === depuis) continue;
+    const r = c.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, dx = x - cx, dy = y - cy;
+    const ok = { droite: dx > 4, gauche: dx < -4, bas: dy > 4, haut: dy < -4 }[direction];
+    if (!ok) continue;
+    const principal = direction === "droite" || direction === "gauche" ? Math.abs(dx) : Math.abs(dy);
+    const lateral = direction === "droite" || direction === "gauche" ? Math.abs(dy) : Math.abs(dx);
+    const s = principal + lateral * 2.5;
+    if (s < score) { score = s; meilleur = c; }
+  }
+  return meilleur;
+}
+listen("retro-manettes", () => rafraichir());
+listen("retro-manette", ({ payload }) => {
+  const { bouton, appuye } = payload;
+  if (vue === "assistant" && assistantEnCours?.etapes[assistantEnCours.i]?.type === "test" && $("#voile").hidden) {
+    const a = assistantEnCours;
+    if (appuye && a.attend) { a.mapping[a.attend] = bouton; a.attend = null; dire(""); dessiner(); return; }
+    for (const [id, phys] of Object.entries(a.mapping)) if (phys === bouton) document.querySelector(`.touche[data-id="${id}"]`)?.classList.toggle("allumee", appuye);
+    return;
+  }
+  if (!appuye || !document.hasFocus()) return;
+  if (reveil()) return;
+  const racine = $("#voile").hidden ? document : $("#boite");
+  const focusables = [...racine.querySelectorAll("button:not(:disabled), select, input")].filter((e) => e.offsetParent);
+  const actuel = focusables.includes(document.activeElement) ? document.activeElement : null;
+  if (["haut", "bas", "gauche", "droite"].includes(bouton)) {
+    let cible = actuel ? voisin(actuel, bouton, focusables) : focusables[0];
+    if (actuel && !cible) {
+      // Pas de position connue (ou bord atteint) : ordre de lecture.
+      const i = focusables.indexOf(actuel), pas = ["bas", "droite"].includes(bouton) ? 1 : -1;
+      cible = focusables[Math.min(Math.max(i + pas, 0), focusables.length - 1)];
+    }
+    if (cible && cible !== actuel) { cible.focus(); cible.scrollIntoView?.({ block: "nearest" }); son("deplacer"); }
+  } else if (bouton === "sud") actuel?.click();
+  else if (bouton === "est") { if (!fermerVoile()) aller("accueil"); }
+  else if (bouton === "nord") $("#hasard").click();
+  else if (bouton === "start") ecranProfils();
+});
+listen("retro-installation", ({ payload }) => progres?.(payload));
+listen("retro-partie", ({ payload }) => {
+  clearTimeout(rappel);
+  if (payload.en_cours) {
+    // Rappel de pause au bout de 2 h de jeu.
+    rappel = setTimeout(() => { dire(`Ça fait 2 h que tu joues à ${payload.titre} : pense à faire une pause, boire un verre d'eau.`, "ok"); son("entrer"); }, 2 * 3600 * 1000);
+  } else { dire(`Partie de ${payload.titre} terminée.`); scanner(); }
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") fermerVoile(); });
+
+
+// ---------- Version publique : ajouter des jeux, jouer à distance, clips… ----------
+const NOMS_CONSOLES = () => Object.fromEntries((etat?.consoles || []).map((c) => [c.console, c.nom]));
+const choixConsole = (attrs = {}, vide = null) => el("select", attrs, vide ? el("option", { value: "" }, vide) : null,
+  consolesTriees().map((c) => el("option", { value: c.console }, c.nom)));
+const reglagesPublic = () => { const r = etat.reglages; return { relais: r.relais || null, voyage: !!r.voyage, clips: !!r.clips, langue: r.langue || null, mode_tv: !!r.mode_tv }; };
+async function changerPublic(changement, ok) {
+  await essayer(() => invoke("retro_reglages_public", { reglages: { ...reglagesPublic(), ...changement } }), ok).catch(() => {});
+  await rafraichir(); appliquerLangueEtTv(); dessiner();
+}
+// Un composant optionnel (Sunshine, Moonlight, ffmpeg) : on l'autorise puis on installe.
+async function installerOptionnels(noms) {
+  for (const nom of noms) await invoke("retro_activer_optionnel", { nom });
+  dire("Téléchargement en cours…");
+  await essayer(() => invoke("retro_installer"), (f) => f.length ? `Installé : ${f.join(", ")}.` : "Déjà installé.").catch(() => {});
+  await rafraichir(); dessiner();
+}
+const installe = (nom) => !!etat.versions?.[nom];
+
+// Le résultat d'un rangement, avec le choix de la console quand elle est douteuse.
+function bilanRangement(liste) {
+  const ranges = liste.filter((r) => r.range).length;
+  ouvrirVoile(el("h2", {}, ranges ? `${ranges} jeu${ranges > 1 ? "x" : ""} rangé${ranges > 1 ? "s" : ""}` : "Rangement"),
+    el("div", { class: "grille" }, liste.map((r) => {
+      const nom = r.chemin.split(/[\\/]/).pop();
+      if (!r.possibles.length) return el("div", { class: "jeu" }, el("div", { class: "titre" }, nom, el("small", {}, r.message)), el("span", { class: "badge " + (r.range ? "ok" : "att") }, r.range ? "Rangé" : "Pas rangé"));
+      const choix = el("select", {}, r.possibles.map((c) => el("option", { value: c }, NOMS_CONSOLES()[c] || c)));
+      return el("div", { class: "jeu" }, el("div", { class: "titre" }, nom, el("small", {}, "Ce format sert à plusieurs consoles : laquelle ?")), choix,
+        el("button", { class: "b", onclick: (e) => essayer(async () => { await invoke("retro_ranger_comme", { chemin: r.chemin, console: choix.value }); e.target.disabled = true; e.target.textContent = "Rangé"; }, "Rangé.").catch(() => {}) }, "Ranger"));
+    })),
+    el("p", { style: "color:var(--gris)" }, "Les jaquettes arrivent toutes seules au prochain affichage."),
+    el("div", { class: "ligne" }, el("button", { class: "p", onclick: async () => { fermerVoile(); await scanner(); aller("bibliotheque"); } }, "Voir ma bibliothèque")));
+}
+async function ranger(chemins) {
+  if (!etat.reglages.dossier_jeux) { dire("Choisis d'abord le dossier de tes jeux (Réglages > Bibliothèque) : c'est là qu'ils seront rangés.", "erreur"); return; }
+  dire("Rangement…");
+  const liste = await essayer(() => invoke("retro_ranger", { chemins })).catch(() => null);
+  if (liste) { bilanRangement(liste); scanner(); }
+}
+// Glisser des jeux n'importe où dans la fenêtre : ils sont reconnus et rangés.
+listen("tauri://drag-drop", ({ payload }) => { if (payload?.paths?.length) ranger(payload.paths); });
+
+async function panneauAjouter(p, titre) {
+  titre("Ranger tout seul");
+  p.append(el("p", { style: "color:var(--gris)" }, "Glisse des jeux (ou un dossier entier) n'importe où dans cette fenêtre : la console est reconnue, le jeu part dans le bon dossier avec ses pistes, et sa jaquette suit."),
+    el("div", { class: "ligne" }, el("button", { class: "p", onclick: async () => { const l = await essayer(() => invoke("retro_choisir_a_ranger")).catch(() => null); if (l?.length) { bilanRangement(l); scanner(); } } }, "Choisir des fichiers…")));
+
+  titre("Reprendre mes jeux d'un autre émulateur");
+  p.append(el("p", { style: "color:var(--gris)" }, "RetroArch, Dolphin ou EmuDeck : tes dossiers de jeux s'ajoutent à la bibliothèque (rien n'est déplacé) et tes sauvegardes sont recopiées."));
+  const zone = el("div", { class: "grille" });
+  const montrerTrouvailles = (liste) => zone.replaceChildren(...(liste.length ? liste.map((t) => el("div", { class: "jeu" },
+    el("div", { class: "titre" }, { retroarch: "RetroArch", dolphin: "Dolphin", emudeck: "EmuDeck" }[t.source], el("small", {}, `${t.dossiers.reduce((n, d) => n + d.jeux, 0)} jeux dans ${t.dossiers.length} dossier(s) · ${t.sauvegardes.reduce((n, s) => n + s.fichiers, 0)} fichier(s) de sauvegarde`)),
+    el("button", { class: "p", onclick: (e) => essayer(async () => { e.target.disabled = true; const b = await invoke("retro_importer", { source: t.source, racine: t.racine }); await rafraichir(); await scanner(); return b; }, (b) => `Importé : ${b.dossiers} dossier(s) de jeux, ${b.sauvegardes} sauvegarde(s).`).catch(() => { e.target.disabled = false; }) }, "Importer")))
+    : [el("small", { style: "color:var(--gris)" }, "Rien trouvé aux endroits habituels : choisis le dossier à la main.")]));
+  p.append(el("div", { class: "ligne" },
+    el("button", { class: "b", onclick: async () => { zone.replaceChildren(el("small", {}, "Recherche…")); montrerTrouvailles(await invoke("retro_chercher_imports")); } }, "Chercher sur ce PC"),
+    el("button", { class: "b", onclick: async () => { const t = await essayer(() => invoke("retro_chercher_import_dans")).catch(() => null); if (t) montrerTrouvailles([t]); } }, "Choisir le dossier…")), zone);
+  if (etat.reglages.dossiers_en_plus?.length) {
+    p.append(el("small", { style: "color:var(--gris)" }, "Dossiers ajoutés à la bibliothèque :"));
+    for (const d of etat.reglages.dossiers_en_plus) p.append(el("div", { class: "jeu" }, el("div", { class: "titre" }, NOMS_CONSOLES()[d.console] || d.console, el("small", {}, d.chemin)),
+      el("button", { class: "b", onclick: async () => { await invoke("retro_retirer_dossier", { chemin: d.chemin }); await rafraichir(); await scanner(); } }, "Retirer")));
+  }
+
+  titre("Sauvegardes de mes vraies consoles");
+  const region = el("select", {}, ["EUR", "USA", "JAP"].map((r) => el("option", { value: r }, r)));
+  p.append(el("p", { style: "color:var(--gris)" }, "Carte mémoire GameCube copiée avec Swiss ou GCMM (.raw), une sauvegarde seule (.gci), ou une sauvegarde Wii extraite par SaveGame Manager GX (dossier à 4 lettres)."),
+    el("div", { class: "ligne" }, el("label", {}, "Région"), region,
+      el("button", { class: "b", onclick: () => essayer(() => invoke("retro_importer_sauvegarde_console", { dossier: false, region: region.value }), (m) => m || "Annulé.").catch(() => {}) }, "Carte GameCube…"),
+      el("button", { class: "b", onclick: () => essayer(() => invoke("retro_importer_sauvegarde_console", { dossier: true, region: region.value }), (m) => m || "Annulé.").catch(() => {}) }, "Sauvegarde Wii…")));
+
+  titre("Copier mes propres jeux (dump)");
+  const consoleGuide = choixConsole({}), etapes = el("ol", { style: "color:var(--gris)" });
+  const montrerGuide = async () => {
+    const l = await invoke("retro_guide_dump", { console: consoleGuide.value });
+    etapes.replaceChildren(...(l.length ? l.map((e) => el("li", { style: "margin:6px 0" }, el("b", { style: "color:var(--texte)" }, e.titre), " — ", e.texte)) : [el("li", {}, "Il faut un lecteur de cartouches pour cette console.")]));
+  };
+  consoleGuide.addEventListener("change", montrerGuide);
+  const verdict = el("div");
+  p.append(el("div", { class: "ligne" }, el("label", {}, "Console"), consoleGuide,
+    el("button", { class: "b", onclick: async () => {
+      const r = await essayer(() => invoke("retro_verifier_dump", { console: null })).catch(() => null);
+      if (!r) return;
+      const [chemin, v] = r, s = v.verification.statut;
+      verdict.replaceChildren(el("div", { class: "jeu" }, el("div", { class: "titre" }, chemin.split(/[\\/]/).pop(), el("small", {}, v.verification.details.join(" "))),
+        el("span", { class: "badge " + ({ bon: "ok", incertain: "att", abime: "err" }[s]) }, { bon: "Dump intact", incertain: "À confirmer", abime: "Dump abîmé" }[s])));
+    } }, "Vérifier un fichier…")), etapes, verdict);
+  montrerGuide();
+}
+
+async function panneauEnLigne(p, titre) {
+  const r = etat.reglages;
+  titre("Sans ouvrir de ports (relais)");
+  const relais = el("input", { value: r.relais || "", placeholder: "relais.exemple.fr ou 1.2.3.4:47700", style: "flex:1" });
+  p.append(el("p", { style: "color:var(--gris)" }, "Avec un relais, tes potes te rejoignent sans rien toucher à ta box : la room et la partie (consoles RetroArch) passent par lui. Le relais est un petit programme (squad-relais) à lancer sur un NAS ou un serveur."),
+    el("div", { class: "ligne" }, el("label", {}, "Relais"), relais, el("button", { class: "p", onclick: () => changerPublic({ relais: relais.value.trim() || null }, relais.value.trim() ? "Relais enregistré : tes prochaines rooms passent par lui." : "Relais retiré.") }, "Enregistrer")));
+  titre("Partage de sauvegarde");
+  p.append(el("p", { style: "color:var(--gris)" }, "La sauvegarde d'un jeu coop passe d'un hôte à l'autre : la plus récente est récupérée avant de lancer, la tienne est déposée après la partie. Il faut un dossier partagé (Réglages > Sauvegardes) commun à la bande."),
+    el("label", { class: "ligne" }, el("input", { type: "checkbox", checked: !!r.voyage, disabled: !r.dossier_synchro, onchange: (e) => changerPublic({ voyage: e.target.checked }, e.target.checked ? "Partage de sauvegarde activé." : "Partage de sauvegarde coupé.") }),
+      r.dossier_synchro ? "Activer le partage de sauvegarde" : "Choisis d'abord un dossier partagé dans Sauvegardes"));
+  titre("Profils de manettes de la communauté");
+  const c = choixConsole({});
+  p.append(el("p", { style: "color:var(--gris)" }, etat.manettes.length ? `Manette branchée : ${etat.manettes[0]}.` : "Branche ta manette pour récupérer ou partager son profil."),
+    el("div", { class: "ligne" }, el("label", {}, "Console"), c,
+      el("button", { class: "b", onclick: () => essayer(() => invoke("retro_manette_communaute", { console: c.value }), (m) => m).catch(() => {}) }, "Récupérer un profil partagé"),
+      el("button", { class: "b", onclick: () => essayer(() => invoke("retro_proposer_manette", { console: c.value }), "Page de proposition ouverte : relis et valide (compte GitHub gratuit).").catch(() => {}) }, "Partager le mien")));
+}
+
+async function panneauClips(p, titre) {
+  const r = etat.reglages;
+  titre("Le clip des 30 dernières secondes");
+  p.append(el("p", { style: "color:var(--gris)" }, "Pendant une partie, l'écran est enregistré en continu sur 45 secondes (les plus vieilles s'effacent). Ctrl+Alt+C garde les 30 dernières dans tes clips, à tout moment."));
+  if (!installe("ffmpeg")) p.append(el("div", { class: "ligne" }, el("button", { class: "p", onclick: () => installerOptionnels(["ffmpeg"]) }, "Installer l'enregistreur (ffmpeg, 90 Mo)")));
+  p.append(el("label", { class: "ligne" }, el("input", { type: "checkbox", checked: !!r.clips, disabled: !installe("ffmpeg"), onchange: (e) => changerPublic({ clips: e.target.checked }, e.target.checked ? "Clips activés : ils démarrent avec ta prochaine partie." : "Clips coupés.") }), "Enregistrer pendant mes parties"),
+    el("div", { class: "ligne" }, el("button", { class: "b", onclick: () => invoke("retro_clip") }, "Faire un clip maintenant"), el("button", { class: "b", onclick: () => essayer(() => invoke("retro_ouvrir_clips")).catch(() => {}) }, "Ouvrir mes clips")));
+  titre("Overlay pour OBS");
+  const infos = await invoke("retro_serveur_local").catch(() => null);
+  p.append(el("p", { style: "color:var(--gris)" }, "Dans OBS : Sources > + > Navigateur, colle cette adresse, taille 600 × 200. Le jeu, le temps et les joueurs de la room s'affichent tout seuls."),
+    infos ? el("div", { class: "ligne" }, el("code", {}, infos[1]), el("button", { class: "b", onclick: () => navigator.clipboard.writeText(infos[1]).then(() => dire("Adresse copiée.", "ok")) }, "Copier")) : el("small", {}, "Le serveur local n'a pas démarré."));
+}
+listen("retro-clip", ({ payload }) => { dire(payload.ok ? `Clip enregistré : ${payload.texte.split(/[\\/]/).pop()}` : payload.texte, payload.ok ? "ok" : "erreur"); son(payload.ok ? "valider" : "erreur"); });
+
+async function panneauTelephone(p, titre) {
+  titre("Ton téléphone comme manette");
+  const infos = await invoke("retro_serveur_local").catch((e) => { p.append(el("p", { style: "color:var(--erreur)" }, String(e))); return null; });
+  if (!infos) return;
+  const [i] = infos, qr = el("div", { style: "background:#fff;padding:10px;border-radius:12px;width:max-content" });
+  qr.innerHTML = i.qr_svg;
+  p.append(el("div", { class: "carte", style: "display:flex;gap:20px;align-items:center;flex-wrap:wrap" }, qr,
+    el("div", { style: "flex:1;min-width:240px" }, el("b", {}, "Scanne avec l'appareil photo du téléphone"),
+      el("small", {}, "Même Wi-Fi que ce PC. Chaque téléphone choisit son numéro de joueur (1 à 4) et devient une manette Xbox que tous les émulateurs voient."),
+      el("p", {}, el("code", { style: "word-break:break-all" }, i.adresse)),
+      el("small", {}, `${i.telephones} téléphone(s) connecté(s).`))));
+  if (!i.manettes_virtuelles) p.append(el("p", { style: "color:var(--attention)" }, "Les manettes virtuelles ne marchent que sous Windows."));
+  p.append(el("p", { style: "color:var(--gris)" }, "Il faut le pilote gratuit ViGEmBus (une fois, avec les droits administrateur). Sans lui, la page s'ouvre mais les touches n'arrivent pas aux jeux."),
+    el("div", { class: "ligne" }, el("button", { class: "b", onclick: () => invoke("retro_ouvrir_lien", { url: "https://github.com/nefarius/ViGEmBus/releases/latest" }).catch((e) => dire(String(e), "erreur")) }, "Télécharger ViGEmBus ↗"),
+      el("button", { class: "b", onclick: () => dessiner() }, "Rafraîchir")));
+}
+
+async function panneauDistance(p, titre) {
+  titre("Coop à distance (Wii U, DS…)");
+  p.append(el("p", { style: "color:var(--gris)" }, "Pour les consoles sans jeu en ligne : l'hôte lance le jeu chez lui et diffuse son écran, ses potes jouent dessus avec leur manette, comme s'ils étaient sur son canapé. Il faut être sur le même réseau, sur Tailscale, ou avoir ouvert les ports de Sunshine."));
+  if (!installe("sunshine") || !installe("moonlight")) p.append(el("div", { class: "ligne" }, el("button", { class: "p", onclick: () => installerOptionnels(["sunshine", "moonlight"]) }, "Installer Sunshine et Moonlight")));
+  const code = el("input", { placeholder: "Code à 4 chiffres", maxlength: 4, style: "width:150px" }), nom = el("input", { placeholder: "Nom du pote" });
+  p.append(el("div", { class: "carte" }, el("b", {}, "Je reçois les potes (hôte)"),
+    el("div", { class: "ligne" }, el("button", { class: "p", onclick: () => essayer(() => invoke("retro_diffusion_hote"), (a) => `Diffusion prête. Donne ton adresse à tes potes : ${a}`).catch(() => {}) }, "Diffuser mon écran"),
+      el("button", { class: "b", onclick: () => invoke("retro_diffusion_arreter").then(() => dire("Diffusion arrêtée.")) }, "Arrêter")),
+    el("small", {}, "Puis lance ton jeu normalement. Quand un pote te donne son code :"),
+    el("div", { class: "ligne" }, code, nom, el("button", { class: "b", onclick: () => essayer(() => invoke("retro_diffusion_accepter", { code: code.value.trim(), nom: nom.value.trim() || "Pote" }), "Pote accepté : il peut recevoir la partie.").catch(() => {}) }, "Accepter"))));
+  const hote = el("input", { placeholder: "Adresse de l'hôte (ex. 192.168.1.20)", value: memo.lire("hote-distance") || "", style: "flex:1" });
+  p.append(el("div", { class: "carte", style: "margin-top:12px" }, el("b", {}, "Je rejoins un pote"),
+    el("div", { class: "ligne" }, hote),
+    el("div", { class: "ligne" }, el("button", { class: "b", onclick: () => essayer(async () => { memo.ecrire("hote-distance", hote.value.trim()); return invoke("retro_diffusion_appairer", { hote: hote.value }); }, (c) => `Donne ce code à l'hôte : ${c}`).catch(() => {}) }, "1. S'appairer (une seule fois)"),
+      el("button", { class: "p", onclick: () => essayer(() => invoke("retro_diffusion_recevoir", { hote: hote.value }), "Connexion à la partie…").catch(() => {}) }, "2. Recevoir la partie"))));
+}
+
+async function panneauLangue(p, titre) {
+  const r = etat.reglages;
+  titre("Langue");
+  p.append(el("div", { class: "ligne" }, el("select", { onchange: (e) => changerPublic({ langue: e.target.value || null }) },
+    el("option", { value: "", selected: !r.langue }, "Celle de l'ordinateur"), el("option", { value: "fr", selected: r.langue === "fr" }, "Français"), el("option", { value: "en", selected: r.langue === "en" }, "English"))));
+  titre("Mode TV");
+  p.append(el("p", { style: "color:var(--gris)" }, "Plein écran, interface agrandie pour le canapé, tout se pilote à la manette."),
+    el("div", { class: "ligne" }, el("button", { class: r.mode_tv ? "b" : "p", onclick: () => changerPublic({ mode_tv: !r.mode_tv }) }, r.mode_tv ? "Quitter le mode TV" : "Passer en mode TV")));
+}
+
+// La langue (anglais : dictionnaire retro-en.js) et le mode TV.
+function appliquerLangueEtTv() {
+  const r = etat?.reglages || {};
+  const langue = r.langue || (navigator.language || "fr").slice(0, 2);
+  window.traduction?.activer(langue === "en");
+  document.body.classList.toggle("tv", !!r.mode_tv);
+  invoke("retro_plein_ecran", { actif: !!r.mode_tv }).catch(() => {});
+}
+
+// Les batteries de manettes faibles, avant de jouer à plusieurs.
+async function alerteBatteries() {
+  const faibles = (await invoke("retro_batteries").catch(() => [])).filter((b) => b.pourcent != null && b.pourcent <= 20 && !b.en_charge);
+  if (faibles.length) dire(`Batterie faible : ${faibles.map((b) => `${b.manette} (${b.pourcent} %)`).join(", ")}. Branche-la avant de lancer.`, "erreur");
+  return faibles.length;
+}
+
+// Le carnet de progression d'un jeu (dans la fiche).
+async function ongletCarnet(f, zone) {
+  const liste = el("div", { class: "grille" });
+  const montrer = (notes) => liste.replaceChildren(...(notes.length ? notes.map((n) => el("div", { class: "jeu" }, el("div", { class: "titre" }, n.texte, el("small", {}, `${n.auteur} · ${new Date(n.quand_ms).toLocaleDateString()}`))))
+    : [el("div", { class: "vide" }, "Rien encore : note où vous en êtes pour la prochaine soirée.")]));
+  const texte = el("input", { placeholder: "On en est au temple du vent…", maxlength: 500, style: "flex:1", onkeydown: (e) => { if (e.key === "Enter") ajouter(); } });
+  const ajouter = () => essayer(async () => { montrer(await invoke("retro_ecrire_carnet", { titre: f.titre, texte: texte.value })); texte.value = ""; }, "Noté.").catch(() => {});
+  zone.append(el("p", { style: "color:var(--gris);margin-top:0" }, etat.reglages.dossier_synchro ? "Le carnet est partagé avec la bande par le dossier de synchronisation." : "Choisis un dossier partagé (Réglages > Sauvegardes) pour que la bande voie ce carnet."),
+    el("div", { class: "ligne" }, texte, el("button", { class: "p", onclick: ajouter }, "Noter")), liste);
+  montrer(await invoke("retro_carnet", { titre: f.titre }));
+}
+
+// Les réglages partagés par la communauté (dans l'onglet Réglages d'une fiche).
+function blocCommunaute(f, perso, sauver, montrer) {
+  const info = el("small", { style: "color:var(--gris)" });
+  return el("div", {}, el("h3", {}, "Réglages de la communauté"), info,
+    el("div", { class: "ligne" },
+      el("button", { class: "b", onclick: () => essayer(async () => {
+        const r = await invoke("retro_reglages_communaute", { console: f.console, titre: f.titre });
+        perso.reglages = { ...r.reglages }; await sauver(`Réglages de ${r.auteur} appliqués${r.note ? ` : ${r.note}` : ""}.`); montrer("reglages");
+      }).catch(() => {}) }, "Essayer les réglages partagés"),
+      el("button", { class: "b", onclick: () => essayer(() => invoke("retro_proposer_reglages", { console: f.console, titre: f.titre, note: "" }), "Page de proposition ouverte : relis et valide.").catch(() => {}) }, "Partager les miens")));
+}
+
+// ---------- Nouveautés ----------
+const NOUVEAUTES = { version: "public-1", points: [
+  "Glisse tes jeux n'importe où dans la fenêtre : la console est reconnue et ils sont rangés tout seuls, jaquette comprise.",
+  "Reprends tes jeux et sauvegardes de RetroArch, Dolphin ou EmuDeck en un clic, et même tes cartes mémoire GameCube.",
+  "Invitations vérifiées : avant de cliquer, tu sais si tu as la même version du jeu ; les émulateurs se mettent à jour seuls.",
+  "Sans ouvrir de ports grâce à un relais, coop à distance pour la Wii U et la DS, ton téléphone comme manette.",
+  "Carnet de progression partagé, sauvegarde qui passe d'un hôte à l'autre, clip des 30 dernières secondes (Ctrl+Alt+C).",
+  "Profil invité, mode TV, English, overlay OBS, réglages et profils de manettes partagés par la communauté.",
+] };
+const NOUVEAUTES_AVANT = { version: "hub-2", points: [
+  "Ma fiche : statut (à faire, en cours, fini, 100 %), favoris épinglés, étiquettes, collections et notes, pour chaque profil.",
+  "Réglages par jeu (image, 16:9, volume, vibration, réduction de latence) et codes de triche dans la fiche d'un jeu.",
+  "Room : chat, choix du port manette, places gardées pour des potes, retrait d'un joueur.",
+  "4 manettes reconnues sur GameCube, mises à jour des mods vérifiées avant chaque lancement.",
+  "Roue de la fortune, mur de jaquettes, écran de veille, séries regroupées, recherche qui tolère les fautes.",
+  "Mon profil rétro : ton temps de jeu, tes jeux les plus joués, tes jeux finis.",
+] };
+function nouveautes() {
+  if (memo.lire("nouveautes") === NOUVEAUTES.version) return;
+  memo.ecrire("nouveautes", NOUVEAUTES.version);
+  ouvrirVoile(el("h2", {}, "Quoi de neuf dans SQUAD//RETRO"), el("ul", {}, NOUVEAUTES.points.map((p) => el("li", { style: "margin:6px 0" }, p))), el("div", { class: "ligne" }, el("button", { class: "p", onclick: fermerVoile }, "Super !")));
+}
+
+// ---------- Démarrage ----------
+// ---------- SQUAD//LOG (facultatif) ----------
+let apresConnexionLog = null;
+const boutonsConnexionLog = () => [
+  el("button", { class: "p", onclick: () => connecterLog("discord") }, "Se connecter avec Discord"),
+  el("button", { class: "b", onclick: () => connecterLog("google") }, "Avec Google")];
+async function connecterLog(fournisseur) {
+  await essayer(() => invoke("retro_log_connecter", { fournisseur }), "Ton navigateur s'ouvre : connecte-toi, puis reviens ici.").catch(() => {});
+  if (vue === "reglages" && $("#voile").hidden) dessiner();
+}
+async function panneauSquadLog(p, titre) {
+  const log = await invoke("retro_log_etat").catch(() => null);
+  titre("SQUAD//LOG");
+  p.append(el("p", { style: "color:var(--gris)" }, "SQUAD//RETRO marche très bien tout seul. Si ta bande utilise SQUAD//LOG, branche ton compte : tes parties arrivent sur ton profil du site, la bande voit à quoi tu joues et peut rejoindre tes rooms, et tu vois qui est en ligne ici."));
+  if (!log) return p.append(el("div", { class: "vide" }, "Indisponible."));
+  if (log.en_attente) return p.append(el("div", { class: "carte" }, el("b", {}, "Connexion en cours…"), el("small", {}, "Termine la connexion dans ton navigateur ; cette page se met à jour toute seule.")));
+  if (!log.connecte) return p.append(el("div", { class: "ligne" }, boutonsConnexionLog()));
+  p.append(el("div", { class: "carte", style: "display:flex;gap:14px;align-items:center" },
+    el("div", { style: "flex:1" }, el("b", {}, log.pseudo ? `Branché : ${log.pseudo}` : "Branché"),
+      el("small", {}, log.membre === false ? "Ce compte n'est dans aucune bande : demande une invitation à un membre." : "Parties, présence et rooms partagées avec la bande.")),
+    el("button", { class: "b", onclick: () => invoke("retro_ouvrir_lien", { url: log.site }).catch((e) => dire(String(e), "erreur")) }, "Ouvrir le site ↗"),
+    el("button", { class: "b", onclick: async () => { await invoke("retro_log_deconnecter"); dire("Débranché de SQUAD//LOG.", "ok"); dessiner(); } }, "Se déconnecter")));
+}
+
+// ---------- Assistant de démarrage ----------
+// Au premier lancement : le dossier des jeux, les émulateurs, ce que la
+// personne fournit elle-même (BIOS, clés), la manette, la bande. Rejouable
+// depuis Réglages > Assistant de démarrage.
+function bienvenue() { if (memo.lire("assistant-fait")) nouveautes(); else assistantDemarrage(Number(memo.lire("assistant-etape")) || 0); }
+const ETAPES_DEMARRAGE = ["Bienvenue", "Tes jeux", "Émulateurs", "BIOS et clés", "Manette", "Ta bande", "C'est prêt"];
+function assistantDemarrage(i = 0) {
+  memo.ecrire("assistant-etape", String(i));
+  const finir = (aller_a = null) => { memo.ecrire("assistant-fait", "1"); memo.ecrire("assistant-etape", ""); apresConnexionLog = null; fermerVoile(true); if (aller_a) aller(aller_a); };
+  const suivant = () => { son("valider"); assistantDemarrage(i + 1); };
+  const pas = el("div", { class: "pas-demarrage" }, ETAPES_DEMARRAGE.map((nom, j) => el("span", { class: j === i ? "en-cours" : j < i ? "fait" : "" }, nom)));
+  const corps = el("div", { class: "corps-demarrage" });
+  const bas = el("div", { class: "ligne", style: "margin-top:22px" });
+  const precedent = i > 0 ? el("button", { class: "b", onclick: () => assistantDemarrage(i - 1) }, "‹ Retour") : null;
+  const passer = el("button", { class: "lien", style: "margin-left:auto", onclick: () => finir() }, "Passer l'assistant");
+  ouvrirVoile(el("div", { class: "assistant-demarrage" }, pas, corps, bas));
+  const consolesPrincipales = consolesTriees().filter((c) => PRINCIPALES.includes(c.console));
+  const etatConsoles = (liste) => el("div", { class: "grille", style: "grid-template-columns:repeat(auto-fill,minmax(200px,1fr))" }, liste.map((c) =>
+    el("div", { class: "membre", style: `border:1px solid var(--bord);border-radius:12px;padding:8px 12px;--c:${COULEUR[c.console]}` }, el("span", { class: "point-console" + (c.manques.length ? " non" : "") }),
+      el("span", { class: "qui" }, el("b", {}, c.nom), el("small", { title: c.manques.join("\n") }, c.manques.length ? c.manques[0] : "Prête")))));
+
+  if (i === 0) {
+    corps.append(el("h2", {}, `Bienvenue${compteActif() ? ", " + monPseudo() : ""} !`),
+      el("p", {}, "SQUAD//RETRO réunit tes émulateurs derrière un seul menu, qui se pilote à la souris comme à la manette. On règle tout ensemble, en cinq étapes, en quelques minutes :"),
+      el("ol", { class: "liste-demarrage" }, el("li", {}, "le dossier où sont tes jeux ;"), el("li", {}, "les émulateurs, installés tout seuls ;"), el("li", {}, "ce que toi seul peux fournir (BIOS, clés de ta Switch) ;"), el("li", {}, "ta manette ;"), el("li", {}, "ta bande, si tu en as une (facultatif).")),
+      el("p", { style: "color:var(--gris)" }, "SQUAD//RETRO ne fournit aucun jeu : il lance les copies de tes propres jeux."));
+    bas.append(el("button", { class: "p gros", onclick: suivant }, "C'est parti"), passer);
+  }
+  if (i === 1) {
+    const d = etat.reglages.dossier_jeux;
+    corps.append(el("h2", {}, "Où sont tes jeux ?"),
+      el("p", {}, "Choisis le dossier qui contient tes jeux. L'idéal : un sous-dossier par console (", el("code", {}, "nes, snes, n64, ps1, gamecube, wii, wiiu, switch…"), "). Pas d'inquiétude si ce n'est pas rangé : tu pourras glisser tes jeux dans la fenêtre, ils se rangent tout seuls."),
+      el("div", { class: "carte", style: "display:flex;align-items:center;gap:12px" }, el("div", { style: "flex:1" }, el("b", {}, d ? "Dossier choisi" : "Pas encore choisi"), el("small", {}, d || "Tu peux aussi le faire plus tard depuis Réglages > Bibliothèque.")),
+        el("button", { class: d ? "b" : "p", onclick: async () => { await choisirDossier(); assistantDemarrage(1); } }, d ? "Changer…" : "Choisir mon dossier…")),
+      el("p", { style: "color:var(--gris)" }, "Tu avais déjà RetroArch, Dolphin ou EmuDeck ? Réglages > Ajouter des jeux reprend leurs dossiers et tes sauvegardes, sans rien déplacer."));
+    bas.append(precedent, el("button", { class: "p", onclick: suivant }, d ? "Suivant" : "Plus tard"), passer);
+  }
+  if (i === 2) {
+    const manquent = consolesPrincipales.filter((c) => c.manques.length && c.installable);
+    const barre = el("div", { class: "barre" }, el("div")), texte = el("small", { style: "color:var(--gris)" });
+    const installer = el("button", { class: "p", disabled: !manquent.length, onclick: async () => {
+      installer.disabled = true;
+      progres = (x) => { barre.firstChild.style.width = `${x.total ? (100 * x.fait / x.total) : 100}%`; texte.textContent = x.etape === "Terminé" ? "Terminé." : `${x.etape} : ${x.composant} (${x.fait + 1}/${x.total})`; };
+      try { await invoke("retro_installer"); son("valider"); } catch (e) { dire(String(e), "erreur"); son("erreur"); }
+      await rafraichir(); assistantDemarrage(2);
+    } }, manquent.length ? "Tout installer (quelques minutes)" : "Tout est installé");
+    corps.append(el("h2", {}, "Les émulateurs"),
+      el("p", {}, "SQUAD installe RetroArch, Dolphin, Cemu, melonDS et Nextendo, dans des versions testées par la bande, et les tient à jour tout seul. Tu n'as rien à régler dedans."),
+      el("div", { class: "ligne" }, installer), barre, texte, etatConsoles(consolesPrincipales));
+    bas.append(precedent, el("button", { class: "p", onclick: suivant }, "Suivant"), passer);
+  }
+  if (i === 3) {
+    const aFournir = consolesTriees().filter((c) => c.manques.length && !c.installable);
+    corps.append(el("h2", {}, "Ce que toi seul peux fournir"),
+      el("p", {}, "Certaines consoles demandent des fichiers tirés de ", el("b", {}, "ta propre console"), " : SQUAD ne peut pas les livrer."),
+      el("ul", { class: "liste-demarrage" },
+        el("li", {}, el("b", {}, "BIOS"), " (PlayStation, PS2, Saturn…) : copie-les dans le dossier BIOS, ils sont reconnus tout seuls."),
+        el("li", {}, el("b", {}, "Switch"), " : les clés (prod.keys) et le firmware de ta Switch, extraits avec ses propres outils.")),
+      aFournir.length ? etatConsoles(aFournir) : el("div", { class: "carte", style: "color:var(--ok)" }, "Rien ne manque pour l'instant."),
+      el("div", { class: "ligne" }, el("button", { class: "b", onclick: () => invoke("retro_ouvrir_bios").catch((e) => dire(String(e), "erreur")) }, "Ouvrir le dossier BIOS"),
+        el("button", { class: "b", onclick: () => essayer(() => invoke("retro_cles_switch"), (ok) => ok ? "Clés de ta Switch enregistrées." : "Annulé.").then(() => rafraichir()).then(() => assistantDemarrage(3)).catch(() => {}) }, "Clés de ma Switch…")),
+      el("p", { style: "color:var(--gris)" }, "Pas de console concernée ? Passe simplement à la suite."));
+    bas.append(precedent, el("button", { class: "p", onclick: suivant }, "Suivant"), passer);
+  }
+  if (i === 4) {
+    const manettes = etat.manettes || [];
+    const choix = el("select", {}, consolesPrincipales.map((c) => el("option", { value: c.console }, `${c.nom}${c.configuree ? " (déjà faite)" : ""}`)));
+    corps.append(el("h2", {}, "Ta manette"),
+      el("div", { class: "carte" }, el("b", {}, manettes.length ? `Détectée : ${manettes.join(", ")}` : "Aucune manette détectée"),
+        el("small", {}, manettes.length ? "Elle sert aussi à naviguer dans le menu : croix pour bouger, A pour valider, B pour revenir." : "Branche-la (USB ou Bluetooth) : elle apparaîtra ici toute seule. Le clavier et la souris marchent aussi.")),
+      el("p", {}, "Chaque console te demande une fois, à sa première partie, de vérifier les touches : ça prend une minute. Tu peux le faire maintenant pour la console que tu utiliseras le plus."),
+      el("div", { class: "ligne" }, choix, el("button", { class: "b", onclick: () => { memo.ecrire("assistant-etape", "5"); fermerVoile(true); ouvrirAssistant(choix.value); } }, "Configurer maintenant")));
+    bas.append(precedent, el("button", { class: "p", onclick: suivant }, "Suivant"), passer);
+  }
+  if (i === 5) {
+    const zone = el("div");
+    const dessinerZone = async () => {
+      const log = await invoke("retro_log_etat").catch(() => null);
+      zone.replaceChildren(log?.connecte ? el("div", { class: "carte", style: "color:var(--ok)" }, `Branché${log.pseudo ? " : " + log.pseudo : ""} !`)
+        : log?.en_attente ? el("div", { class: "carte" }, el("b", {}, "Connexion en cours…"), el("small", {}, "Termine-la dans ton navigateur, puis reviens ici."))
+        : el("div", { class: "ligne" }, boutonsConnexionLog()));
+    };
+    apresConnexionLog = dessinerZone;
+    corps.append(el("h2", {}, "Ta bande (facultatif)"),
+      el("p", {}, "Ta bande utilise SQUAD//LOG ? Branche ton compte : tes parties arrivent sur ton profil du site, la bande voit à quoi tu joues et rejoint tes rooms d'un clic, et tu vois ici qui est en ligne."),
+      el("p", { style: "color:var(--gris)" }, "Sans compte, tout marche quand même : tu peux jouer en ligne avec un simple lien d'invitation."), zone);
+    dessinerZone();
+    zone.addEventListener("click", () => setTimeout(dessinerZone, 400));
+    bas.append(precedent, el("button", { class: "p", onclick: suivant }, "Suivant"), el("button", { class: "b", onclick: suivant }, "Je joue sans compte"), passer);
+  }
+  if (i === 6) {
+    const pretes = consolesPrincipales.filter((c) => !c.manques.length).length;
+    corps.append(el("h2", {}, "C'est prêt !"),
+      el("p", {}, `${pretes} console${pretes > 1 ? "s" : ""} prête${pretes > 1 ? "s" : ""} sur ${consolesPrincipales.length}.${etat.reglages.dossier_jeux ? "" : " Pense à choisir le dossier de tes jeux."}`),
+      el("ul", { class: "liste-demarrage" }, el("li", {}, "Glisse des jeux dans la fenêtre : ils se rangent tout seuls."), el("li", {}, "Ton téléphone peut servir de manette : Réglages > Téléphone manette."), el("li", {}, "Pour jouer avec tes potes : Jouer en ligne, puis envoie le lien.")),
+      el("p", { style: "color:var(--gris)" }, "Tu retrouves cet assistant dans Réglages > Assistant de démarrage."));
+    bas.append(precedent, el("button", { class: "p gros", onclick: async () => { finir(); await scanner(); aller(fiches.length ? "bibliotheque" : "accueil"); } }, "Voir mes jeux"));
+  }
+}
+async function rafraichir() { etat = await invoke("retro_etat"); dessinerNav(); }
+async function scanner() {
+  if (!etat.reglages.dossier_jeux && !etat.reglages.dossiers_en_plus?.length) return;
+  dire("Scan en cours…");
+  try { fiches = await invoke("retro_bibliotheque"); dire(`${fiches.length} jeu${fiches.length > 1 ? "x" : ""} trouvé${fiches.length > 1 ? "s" : ""}.`, "ok"); }
+  catch (e) { fiches = []; dire(String(e), "erreur"); }
+  dessinerNav(); dessiner();
+}
+(async () => {
+  if (memo.lire("calme")) document.body.classList.add("calme");
+  await rafraichir(); appliquerLangueEtTv(); await scanner(); dessiner();
+  // « Qui joue ? » au démarrage, sauf si on entre directement avec le dernier profil.
+  if (!etat.comptes.liste.length || !etat.reglages.entrer_direct || !compteActif()) ecranProfils();
+  else { dire(`${salut()} ${monPseudo()} !`, "ok"); bienvenue(); }
+})();
+</script>
+</body>
+</html>
