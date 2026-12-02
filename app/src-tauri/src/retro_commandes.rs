@@ -3,6 +3,7 @@
 
 use crate::retro::{self, public};
 use crate::serveur_local::{InfosServeur, ServeurLocal};
+use crate::squadlog::SquadLog;
 use squad_retro::import::{RegionCarte, Source, Trouvaille};
 use squad_retro::{carnet, communaute, dump, Console};
 use std::sync::Arc;
@@ -114,14 +115,39 @@ pub async fn retro_verifier_invitation(app: AppHandle, lien: String) -> Result<p
     tauri::async_runtime::spawn_blocking(move || retro.verifier_invitation(&lien)).await.map_err(|e| e.to_string())?
 }
 
+/// Le carnet d'un jeu : les notes du dossier partagé, plus celles de la
+/// bande sur SQUAD//LOG quand l'appli y est branchée.
 #[tauri::command]
-pub fn retro_carnet(retro: EtatRetro<'_>, titre: String) -> Vec<carnet::Note> {
-    retro.carnet(&titre)
+pub fn retro_carnet(retro: EtatRetro<'_>, log: tauri::State<'_, Arc<SquadLog>>, titre: String, console: Option<Console>) -> Vec<carnet::Note> {
+    log.completer_carnet(retro.carnet(&titre), console, &titre)
 }
 
 #[tauri::command]
-pub fn retro_ecrire_carnet(retro: EtatRetro<'_>, titre: String, texte: String) -> Result<Vec<carnet::Note>, String> {
-    retro.ecrire_carnet(&titre, &texte)
+pub fn retro_ecrire_carnet(
+    retro: EtatRetro<'_>,
+    log: tauri::State<'_, Arc<SquadLog>>,
+    titre: String,
+    texte: String,
+    console: Option<Console>,
+) -> Result<Vec<carnet::Note>, String> {
+    let texte = texte.trim().to_string();
+    if texte.is_empty() {
+        return Err("Écris quelque chose avant de noter.".into());
+    }
+    // Branché à SQUAD//LOG : la note part aussi sur le site (même sans dossier partagé).
+    let envoyee = console.map(|c| log.noter_carnet(c, &titre, &texte, retro.pseudo())).unwrap_or(false);
+    let notes = match retro.ecrire_carnet(&titre, &texte) {
+        Ok(notes) => notes,
+        Err(e) if !envoyee => return Err(e),
+        Err(_) => retro.carnet(&titre),
+    };
+    Ok(log.completer_carnet(notes, console, &titre))
+}
+
+/// Les jeux épinglés, tels que la page les voit (titres exacts), pour SQUAD//LOG.
+#[tauri::command]
+pub fn retro_log_favoris(log: tauri::State<'_, Arc<SquadLog>>, favoris: Vec<(Console, String)>) {
+    log.noter_favoris(favoris)
 }
 
 // ----- Communauté -----
@@ -266,7 +292,8 @@ pub fn retro_plein_ecran(app: AppHandle, actif: bool) -> Result<(), String> {
 
 /// Les commandes de ce module, pour build.rs et la capacité de la fenêtre.
 #[cfg(test)]
-pub const NOMS: [&str; 37] = [
+pub const NOMS: [&str; 38] = [
+    "retro_log_favoris",
     "retro_ouvrir_dossier_jeux",
     "retro_cles_switch",
     "retro_etat_switch",

@@ -7,6 +7,7 @@ fn main() {
                 "retro_log_etat",
                 "retro_log_connecter",
                 "retro_log_deconnecter",
+                "retro_log_favoris",
                 "retro_squad_en_ligne",
                 "retro_ouvrir_invitation",
                 "retro_etat",

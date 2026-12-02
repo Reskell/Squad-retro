@@ -420,7 +420,7 @@ impl Retro {
         erreurs.drain(..trop);
     }
 
-    fn pseudo(&self) -> String {
+    pub fn pseudo(&self) -> String {
         self.reglages().pseudo.unwrap_or_else(|| "Joueur".into())
     }
 
@@ -516,7 +516,7 @@ impl Retro {
         Ok(())
     }
 
-    fn avatar(&self) -> Avatar {
+    pub fn avatar(&self) -> Avatar {
         self.comptes.lock().unwrap().actif().map(|c| c.avatar).unwrap_or_else(|| Avatar::depuis(&self.pseudo()))
     }
 

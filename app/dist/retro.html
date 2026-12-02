@@ -443,6 +443,7 @@ function ouvrirFiche(f, onglet = "jouer") {
       const r = await invoke("retro_enregistrer_fiche", { console: f.console, titre: f.titre, fiche: perso });
       f.perso = r; Object.assign(perso, JSON.parse(JSON.stringify(r)));
       for (const x of fiches) if (x.console === f.console && x.titre === f.titre) x.perso = r;
+      envoyerFavoris();
       dire(msg || "Fiche enregistrée.", "ok"); son("valider");
       if (["accueil", "console", "bibliotheque"].includes(vue)) dessiner();
       return true;
@@ -692,7 +693,7 @@ let heroIndex = 0;
 async function basculerFavori(f) {
   const perso = { ...(f.perso || {}), favori: !f.perso?.favori };
   const r = await essayer(() => invoke("retro_enregistrer_fiche", { console: f.console, titre: f.titre, fiche: perso }), perso.favori ? "Épinglé en haut de l'accueil." : "Retiré des favoris.").catch(() => null);
-  if (r) { for (const x of fiches) if (x.console === f.console && x.titre === f.titre) x.perso = r; dessiner(); }
+  if (r) { for (const x of fiches) if (x.console === f.console && x.titre === f.titre) x.perso = r; envoyerFavoris(); dessiner(); }
 }
 const rangee = (liste) => el("div", { class: "mini" }, liste.map((f) => jaquette(f)));
 const titreSection = (texte, lien, action) => el("div", { class: "titre-section" }, el("h3", {}, texte), lien ? el("button", { class: "lien", onclick: action }, lien) : null);
@@ -1549,10 +1550,10 @@ async function ongletCarnet(f, zone) {
   const montrer = (notes) => liste.replaceChildren(...(notes.length ? notes.map((n) => el("div", { class: "jeu" }, el("div", { class: "titre" }, n.texte, el("small", {}, `${n.auteur} · ${new Date(n.quand_ms).toLocaleDateString()}`))))
     : [el("div", { class: "vide" }, "Rien encore : note où vous en êtes pour la prochaine soirée.")]));
   const texte = el("input", { placeholder: "On en est au temple du vent…", maxlength: 500, style: "flex:1", onkeydown: (e) => { if (e.key === "Enter") ajouter(); } });
-  const ajouter = () => essayer(async () => { montrer(await invoke("retro_ecrire_carnet", { titre: f.titre, texte: texte.value })); texte.value = ""; }, "Noté.").catch(() => {});
+  const ajouter = () => essayer(async () => { montrer(await invoke("retro_ecrire_carnet", { titre: f.titre, texte: texte.value, console: f.console })); texte.value = ""; }, "Noté.").catch(() => {});
   zone.append(el("p", { style: "color:var(--gris);margin-top:0" }, etat.reglages.dossier_synchro ? "Le carnet est partagé avec la bande par le dossier de synchronisation." : "Choisis un dossier partagé (Réglages > Sauvegardes) pour que la bande voie ce carnet."),
     el("div", { class: "ligne" }, texte, el("button", { class: "p", onclick: ajouter }, "Noter")), liste);
-  montrer(await invoke("retro_carnet", { titre: f.titre }));
+  montrer(await invoke("retro_carnet", { titre: f.titre, console: f.console }));
 }
 
 // Les réglages partagés par la communauté (dans l'onglet Réglages d'une fiche).
@@ -1714,10 +1715,12 @@ function assistantDemarrage(i = 0) {
   }
 }
 async function rafraichir() { etat = await invoke("retro_etat"); dessinerNav(); }
+// Les épinglés, avec leurs titres exacts, pour SQUAD//LOG (s'il est branché).
+const envoyerFavoris = () => invoke("retro_log_favoris", { favoris: fiches.filter((f) => f.perso?.favori).map((f) => [f.console, f.titre]) }).catch(() => {});
 async function scanner() {
   if (!etat.reglages.dossier_jeux && !etat.reglages.dossiers_en_plus?.length) return;
   dire("Scan en cours…");
-  try { fiches = await invoke("retro_bibliotheque"); dire(`${fiches.length} jeu${fiches.length > 1 ? "x" : ""} trouvé${fiches.length > 1 ? "s" : ""}.`, "ok"); }
+  try { fiches = await invoke("retro_bibliotheque"); envoyerFavoris(); dire(`${fiches.length} jeu${fiches.length > 1 ? "x" : ""} trouvé${fiches.length > 1 ? "s" : ""}.`, "ok"); }
   catch (e) { fiches = []; dire(String(e), "erreur"); }
   dessinerNav(); dessiner();
 }

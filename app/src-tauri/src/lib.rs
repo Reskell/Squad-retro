@@ -39,6 +39,42 @@ fn dossier_donnees(app: &AppHandle) -> Option<std::path::PathBuf> {
     app.path().app_data_dir().ok()
 }
 
+/// Au tout premier lancement : Retro vivait avant dans l'appli SQUAD (dossier
+/// « fr.squad.desktop »). Ses données (profils, fiches, émulateurs, réglages)
+/// sont recopiées ici, une seule fois ; l'ancien dossier n'est pas touché.
+fn reprendre_anciennes_donnees(nouveau: &std::path::Path) -> Option<usize> {
+    if nouveau.join("retro.json").exists() || nouveau.join("reprise-faite.txt").exists() {
+        return None;
+    }
+    let ancien = nouveau.parent()?.join("fr.squad.desktop");
+    if !ancien.join("retro.json").is_file() {
+        return None;
+    }
+    std::fs::create_dir_all(nouveau).ok()?;
+    let mut n = 0;
+    if std::fs::copy(ancien.join("retro.json"), nouveau.join("retro.json")).is_ok() {
+        n += 1;
+    }
+    n += copier_dossier(&ancien.join("retro"), &nouveau.join("retro"));
+    let _ = std::fs::write(nouveau.join("reprise-faite.txt"), format!("Données reprises de {} ({n} fichiers).\n", ancien.display()));
+    Some(n)
+}
+
+fn copier_dossier(de: &std::path::Path, vers: &std::path::Path) -> usize {
+    let Ok(entrees) = std::fs::read_dir(de) else { return 0 };
+    let _ = std::fs::create_dir_all(vers);
+    let mut n = 0;
+    for e in entrees.flatten() {
+        let (source, cible) = (e.path(), vers.join(e.file_name()));
+        match e.file_type() {
+            Ok(t) if t.is_dir() => n += copier_dossier(&source, &cible),
+            Ok(t) if t.is_file() && !cible.exists() && std::fs::copy(&source, &cible).is_ok() => n += 1,
+            _ => {}
+        }
+    }
+    n
+}
+
 fn ouvrir_retro(app: &AppHandle) -> tauri::Result<()> {
     if let Some(fenetre) = app.get_webview_window(RETRO) {
         let _ = fenetre.unminimize();
@@ -533,6 +569,9 @@ pub fn run() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .setup(|app| {
             let donnees = dossier_donnees(app.handle());
+            if let Some(d) = &donnees {
+                reprendre_anciennes_donnees(d);
+            }
             app.manage(std::sync::Arc::new(squadlog::SquadLog::charger(donnees.clone())));
             let retro = std::sync::Arc::new(retro::Retro::charger(donnees));
             app.manage(retro.clone());
@@ -636,6 +675,7 @@ pub fn run() {
             retro_commandes::retro_activer_optionnel,
             retro_commandes::retro_batteries,
             retro_commandes::retro_carnet,
+            retro_commandes::retro_log_favoris,
             retro_commandes::retro_chercher_import_dans,
             retro_commandes::retro_chercher_imports,
             retro_commandes::retro_choisir_a_ranger,
@@ -671,4 +711,34 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("SQUAD//RETRO n'a pas pu démarrer");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reprise_unique_sans_rien_effacer() {
+        let racine = tempfile::tempdir().unwrap();
+        let ancien = racine.path().join("fr.squad.desktop");
+        let nouveau = racine.path().join("fr.squad.retro");
+        std::fs::create_dir_all(ancien.join("retro/profils/p1")).unwrap();
+        std::fs::write(ancien.join("retro.json"), "{}").unwrap();
+        std::fs::write(ancien.join("retro/comptes.json"), "[]").unwrap();
+        std::fs::write(ancien.join("retro/profils/p1/fiches.json"), "{}").unwrap();
+        std::fs::write(ancien.join("reglages.json"), "{}").unwrap();
+        assert_eq!(reprendre_anciennes_donnees(&nouveau), Some(3));
+        assert!(nouveau.join("retro/profils/p1/fiches.json").is_file());
+        // Ce qui n'est pas à Retro reste où il est, et l'ancien dossier est intact.
+        assert!(!nouveau.join("reglages.json").exists());
+        assert!(ancien.join("retro/comptes.json").is_file());
+        // Une seule fois.
+        assert_eq!(reprendre_anciennes_donnees(&nouveau), None);
+    }
+
+    #[test]
+    fn pas_de_reprise_sans_ancienne_appli() {
+        let racine = tempfile::tempdir().unwrap();
+        assert_eq!(reprendre_anciennes_donnees(&racine.path().join("fr.squad.retro")), None);
+    }
 }

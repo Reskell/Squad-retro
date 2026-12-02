@@ -18,6 +18,7 @@
 //! par la base (RLS), et rien ne marche sans être membre de la bande.
 
 use crate::retro::{PoteEnLigne, Retro};
+use squad_retro::{carnet, Console};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -64,6 +65,29 @@ pub struct SquadLog {
     /// celle d'un jeu Steam annoncé par l'appli SQUAD) ?
     presence_ecrite: Mutex<bool>,
     room_ecrite: Mutex<bool>,
+    /// Les notes du carnet pas encore parties (gardées sur le disque).
+    carnet_fichier: Option<PathBuf>,
+    /// Les dernières notes de la bande, relues à chaque passage.
+    carnet_bande: Mutex<Vec<NoteBande>>,
+    /// Les épinglés à recopier sur le site (None : rien de neuf).
+    favoris: Mutex<Option<Vec<(Console, String)>>>,
+    /// L'avatar déjà envoyé (pour ne le renvoyer que s'il change).
+    avatar_envoye: Mutex<Option<String>>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct NoteAEnvoyer {
+    console: Console,
+    titre: String,
+    texte: String,
+    quand_ms: u64,
+}
+
+#[derive(Debug, Clone)]
+struct NoteBande {
+    console: String,
+    titre: String,
+    note: carnet::Note,
 }
 
 fn maintenant() -> u64 {
@@ -135,9 +159,11 @@ fn client() -> Result<reqwest::Client, String> {
 
 impl SquadLog {
     pub fn charger(donnees: Option<PathBuf>) -> Self {
+        let carnet_fichier = donnees.as_ref().map(|d| d.join("squadlog-carnet.json"));
         let fichier = donnees.map(|d| d.join("squadlog.json"));
         let session = fichier.as_ref().and_then(|f| std::fs::read(f).ok()).and_then(|o| serde_json::from_slice(&o).ok());
-        Self { fichier, session: Mutex::new(session), en_attente: Mutex::new(false), presence_ecrite: Mutex::new(false), room_ecrite: Mutex::new(false) }
+        Self { fichier, session: Mutex::new(session), en_attente: Mutex::new(false), presence_ecrite: Mutex::new(false), room_ecrite: Mutex::new(false),
+            carnet_fichier, carnet_bande: Mutex::new(Vec::new()), favoris: Mutex::new(None), avatar_envoye: Mutex::new(None) }
     }
 
     pub fn etat(&self) -> EtatLog {
@@ -168,8 +194,59 @@ impl SquadLog {
         *self.session.lock().unwrap() = session;
     }
 
+    fn lire_carnet_a_envoyer(&self) -> Vec<NoteAEnvoyer> {
+        self.carnet_fichier.as_ref().and_then(|f| std::fs::read(f).ok()).and_then(|o| serde_json::from_slice(&o).ok()).unwrap_or_default()
+    }
+
+    fn ecrire_carnet_a_envoyer(&self, l: &[NoteAEnvoyer]) {
+        if let Some(f) = &self.carnet_fichier {
+            if l.is_empty() {
+                let _ = std::fs::remove_file(f);
+            } else {
+                let _ = std::fs::write(f, serde_json::to_vec(l).unwrap_or_default());
+            }
+        }
+    }
+
+    /// Une note du carnet à envoyer au site (si on y est branché).
+    pub fn noter_carnet(&self, console: Console, titre: &str, texte: &str, auteur: String) -> bool {
+        if self.session.lock().unwrap().is_none() {
+            return false;
+        }
+        let quand_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
+        let texte: String = texte.chars().take(500).collect();
+        let mut l = self.lire_carnet_a_envoyer();
+        l.push(NoteAEnvoyer { console, titre: titre.chars().take(120).collect(), texte: texte.clone(), quand_ms });
+        self.ecrire_carnet_a_envoyer(&l);
+        // Visible tout de suite dans l'appli, avant même l'envoi.
+        self.carnet_bande.lock().unwrap().insert(0, NoteBande { console: console.dossier().to_string(), titre: titre.into(), note: carnet::Note { quand_ms, auteur, texte } });
+        true
+    }
+
+    /// Ajoute aux notes locales celles de la bande pour ce jeu, sans doublon.
+    pub fn completer_carnet(&self, mut notes: Vec<carnet::Note>, console: Option<Console>, titre: &str) -> Vec<carnet::Note> {
+        let Some(console) = console else { return notes };
+        for b in self.carnet_bande.lock().unwrap().iter() {
+            if b.console != console.dossier() || !b.titre.eq_ignore_ascii_case(titre) {
+                continue;
+            }
+            if notes.iter().any(|n| n.texte == b.note.texte && n.quand_ms.abs_diff(b.note.quand_ms) < 120_000) {
+                continue;
+            }
+            notes.push(b.note.clone());
+        }
+        notes.sort_by_key(|n| std::cmp::Reverse(n.quand_ms));
+        notes
+    }
+
+    pub fn noter_favoris(&self, favoris: Vec<(Console, String)>) {
+        *self.favoris.lock().unwrap() = Some(favoris);
+    }
+
     pub fn deconnecter(&self) {
         self.enregistrer(None);
+        self.carnet_bande.lock().unwrap().clear();
+        *self.avatar_envoye.lock().unwrap() = None;
         *self.presence_ecrite.lock().unwrap() = false;
         *self.room_ecrite.lock().unwrap() = false;
     }
@@ -360,7 +437,61 @@ impl SquadLog {
             }
         }
 
-        // 4. La bande en ligne, pour « La bande » et la plaza.
+        // 4. L'avatar (s'il a changé), les épinglés (s'ils ont changé), le carnet.
+        let avatar = serde_json::to_value(retro.avatar()).unwrap_or(Value::Null);
+        let empreinte = avatar.to_string();
+        if self.avatar_envoye.lock().unwrap().as_deref() != Some(empreinte.as_str()) {
+            let r = api(reqwest::Method::PATCH, &format!("profiles?id=eq.{}", s.user_id))
+                .header("Prefer", "return=minimal")
+                .json(&json!({ "avatar_retro": avatar }))
+                .send()
+                .await;
+            if matches!(&r, Ok(r) if r.status().is_success()) {
+                *self.avatar_envoye.lock().unwrap() = Some(empreinte);
+            }
+        }
+        let favoris = self.favoris.lock().unwrap().take();
+        if let Some(favoris) = favoris {
+            let effaces = api(reqwest::Method::DELETE, &format!("retro_favoris?user_id=eq.{}", s.user_id)).send().await;
+            let lignes: Vec<Value> = favoris
+                .iter()
+                .map(|(c, t)| json!({ "user_id": s.user_id, "console": c, "titre": t.chars().take(120).collect::<String>() }))
+                .collect();
+            let ok = matches!(&effaces, Ok(r) if r.status().is_success())
+                && (lignes.is_empty()
+                    || matches!(api(reqwest::Method::POST, "retro_favoris?on_conflict=user_id,console,titre")
+                        .header("Prefer", "resolution=ignore-duplicates,return=minimal")
+                        .json(&lignes)
+                        .send()
+                        .await, Ok(r) if r.status().is_success()));
+            if !ok {
+                // Réessayer au prochain passage (sauf si la page a déjà envoyé plus récent).
+                let mut f = self.favoris.lock().unwrap();
+                if f.is_none() {
+                    *f = Some(favoris);
+                }
+            }
+        }
+        let a_envoyer = self.lire_carnet_a_envoyer();
+        if !a_envoyer.is_empty() {
+            let lignes: Vec<Value> = a_envoyer
+                .iter()
+                .map(|n| json!({ "user_id": s.user_id, "console": n.console, "titre": n.titre, "texte": n.texte,
+                    "ecrit_le": iso(n.quand_ms / 1000), "client_id": format!("carnet-{}", n.quand_ms) }))
+                .collect();
+            let r = api(reqwest::Method::POST, "retro_carnet?on_conflict=user_id,client_id")
+                .header("Prefer", "resolution=ignore-duplicates,return=minimal")
+                .json(&lignes)
+                .send()
+                .await;
+            if matches!(&r, Ok(r) if r.status().is_success()) {
+                // Une note écrite pendant l'envoi reste dans la file.
+                let restantes: Vec<NoteAEnvoyer> = self.lire_carnet_a_envoyer().into_iter().filter(|n| !a_envoyer.iter().any(|e| e.quand_ms == n.quand_ms)).collect();
+                self.ecrire_carnet_a_envoyer(&restantes);
+            }
+        }
+
+        // 5. La bande en ligne, pour « La bande » et la plaza, et son carnet.
         let recent = encoder(&iso(maintenant().saturating_sub(ANNONCE_PERIMEE_S)));
         let lire = |chemin: String| api(reqwest::Method::GET, &chemin).send();
         let (presences, rooms, profils) = (
@@ -375,6 +506,16 @@ impl SquadLog {
             }
         };
         let (presences, rooms, profils) = (json_de(presences).await, json_de(rooms).await, json_de(profils).await);
+        let notes = json_de(lire("retro_carnet?select=user_id,console,titre,texte,ecrit_le&order=ecrit_le.desc&limit=400".into()).await).await;
+        if !notes.is_empty() || !profils.is_empty() {
+            let mut bande: Vec<NoteBande> = notes.iter().filter_map(|n| note_de_la_bande(n, &profils)).collect();
+            // Les notes pas encore parties restent visibles.
+            let moi = self.session.lock().unwrap().as_ref().and_then(|s| s.pseudo.clone()).unwrap_or_else(|| retro.pseudo());
+            for n in self.lire_carnet_a_envoyer() {
+                bande.push(NoteBande { console: n.console.dossier().into(), titre: n.titre, note: carnet::Note { quand_ms: n.quand_ms, auteur: moi.clone(), texte: n.texte } });
+            }
+            *self.carnet_bande.lock().unwrap() = bande;
+        }
         let potes = assembler_la_bande(&s.user_id, &presences, &rooms, &profils);
         let moi = self.session.lock().unwrap().as_ref().and_then(|s| s.pseudo.clone());
         retro.noter_squad(moi, potes);
@@ -392,6 +533,29 @@ fn session_depuis(v: &Value) -> Option<Session> {
         pseudo: None,
         membre: None,
     })
+}
+
+/// Une note du carnet lue sur le site, avec le nom de son auteur.
+fn note_de_la_bande(n: &Value, profils: &[Value]) -> Option<NoteBande> {
+    let auteur = profils.iter().find(|p| p["id"] == n["user_id"]).and_then(|p| p["username"].as_str()).unwrap_or("Quelqu’un");
+    Some(NoteBande {
+        console: n["console"].as_str()?.into(),
+        titre: n["titre"].as_str()?.into(),
+        note: carnet::Note { quand_ms: depuis_iso(n["ecrit_le"].as_str()?)? * 1000, auteur: auteur.into(), texte: n["texte"].as_str()?.into() },
+    })
+}
+
+/// « 2026-12-01T20:00:00(.fff)(+00:00|Z) » → secondes depuis 1970 (UTC).
+fn depuis_iso(t: &str) -> Option<u64> {
+    let n = |a: usize, b: usize| t.get(a..b)?.parse::<i64>().ok();
+    let (a, m, j, h, mi, se) = (n(0, 4)?, n(5, 7)?, n(8, 10)?, n(11, 13)?, n(14, 16)?, n(17, 19)?);
+    let (a2, m2) = if m <= 2 { (a - 1, m + 9) } else { (a, m - 3) };
+    let ere = a2.div_euclid(400);
+    let ade = a2 - ere * 400;
+    let jda = (153 * m2 + 2) / 5 + j - 1;
+    let jde = ade * 365 + ade / 4 - ade / 100 + jda;
+    let jours = ere * 146097 + jde - 719468;
+    u64::try_from(jours * 86400 + h * 3600 + mi * 60 + se).ok()
 }
 
 /// Les potes en ligne : ce qu'ils jouent, et leur room s'ils en ont une.
@@ -452,6 +616,31 @@ mod tests {
         assert_eq!(iso(0), "1970-01-01T00:00:00Z");
         assert_eq!(iso(1_796_083_200), "2026-12-01T00:00:00Z");
         assert_eq!(iso(951_782_400), "2000-02-29T00:00:00Z");
+    }
+
+    #[test]
+    fn dates_iso_relues() {
+        for t in [0, 951_782_400, 1_796_083_200, 1_796_169_599] {
+            assert_eq!(depuis_iso(&iso(t)), Some(t));
+        }
+        assert_eq!(depuis_iso("2026-12-01T20:00:00+00:00"), Some(1_796_083_200 + 72_000));
+        assert_eq!(depuis_iso("2026-12-01T20:00:00.123456+00:00"), Some(1_796_083_200 + 72_000));
+        assert_eq!(depuis_iso("n'importe quoi"), None);
+    }
+
+    #[test]
+    fn carnet_complete_sans_doublon() {
+        let log = SquadLog::charger(None);
+        let note = |q: u64, a: &str, t: &str| carnet::Note { quand_ms: q, auteur: a.into(), texte: t.into() };
+        *log.carnet_bande.lock().unwrap() = vec![
+            NoteBande { console: "gamecube".into(), titre: "The Wind Waker".into(), note: note(3_000_000, "Bront", "Boss battu") },
+            NoteBande { console: "gamecube".into(), titre: "the wind waker".into(), note: note(1_030_000, "Swift", "Temple fini") },
+            NoteBande { console: "wii".into(), titre: "The Wind Waker".into(), note: note(5_000_000, "X", "Autre console") },
+        ];
+        let locales = vec![note(1_000_000, "Swift", "Temple fini")];
+        let l = log.completer_carnet(locales.clone(), Some(Console::Gamecube), "The Wind Waker");
+        assert_eq!(l.iter().map(|n| n.texte.as_str()).collect::<Vec<_>>(), ["Boss battu", "Temple fini"]);
+        assert_eq!(log.completer_carnet(locales, None, "The Wind Waker").len(), 1);
     }
 
     #[test]
